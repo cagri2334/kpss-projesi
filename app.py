@@ -53,6 +53,45 @@ st.markdown("""<style>
 .st-key-aslan_float button {background:#172541}
 @media(max-width:650px){.block-container {padding:1.4rem .8rem 6rem}.cam-cover {border-radius:20px}.cam-header small {font-size:10px}.orbit-panel{min-height:180px;padding:18px;gap:8px;border-radius:20px}.orbit-art{width:37%}.orbit-copy span{font-size:11px}.cam-feature{min-height:110px;padding:12px}.cam-feature strong{font-size:16px}[data-testid="stHorizontalBlock"]:has([class*="st-key-nav"]){flex-wrap:nowrap!important;gap:4px!important}[data-testid="stHorizontalBlock"]:has([class*="st-key-nav"]) > [data-testid="stColumn"]{min-width:0!important;flex:1 1 0!important}[class*="st-key-nav"] button p{font-size:10px!important;overflow-wrap:anywhere}.cam-header{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.splash-word,.splash-academy,.splash-slogan,.orbit-dot{animation:none}.stButton button{transition:none}}
+
+.st-key-cam_topbar {padding-bottom:12px;border-bottom:1px solid var(--line)}
+.st-key-cam_topbar [data-testid="stHorizontalBlock"]{align-items:center;flex-wrap:nowrap!important;gap:8px!important}
+.st-key-cam_topbar [data-testid="stColumn"]{min-width:0!important}
+.st-key-cam_topbar [data-testid="stColumn"]:first-child{flex:1 1 0!important}
+.st-key-cam_topbar [data-testid="stColumn"]:not(:first-child){flex:0 0 42px!important;width:42px!important}
+.st-key-cam_topbar button{background:transparent;color:#172541;border:none;min-height:40px;padding:4px;box-shadow:none}
+.st-key-cam_topbar button:hover{background:#e8edff;color:#3458d5;transform:none}
+.st-key-cam_topbar button span[data-testid="stIconMaterial"]{font-size:25px}
+.home-greeting {font-family:Manrope,Arial,sans-serif;padding:6px 0 2px}
+.home-greeting strong{display:block;color:#172541;font-size:clamp(23px,4vw,32px);font-weight:800;letter-spacing:-.05em;line-height:1.25}
+.home-greeting span{display:block;color:#53647e;font-size:13px;margin-top:5px}
+.home-goal {display:flex;align-items:center;justify-content:space-between;gap:16px;background:#172b59;border-radius:22px;color:white;padding:24px;min-height:174px;font-family:Manrope,Arial,sans-serif}
+.home-goal-copy{flex:1;min-width:0;max-width:650px}
+.home-goal small{display:block;color:#b9c9f2;font-size:12px;font-weight:600}
+.home-goal strong{display:block;font-size:clamp(24px,4.5vw,38px);line-height:1.2;letter-spacing:-.045em;margin:8px 0 12px;font-weight:800}
+.goal-caption{color:#dce5f1;font-size:13px;line-height:1.4}
+.home-progress{height:6px;background:#40547e;border-radius:20px;overflow:hidden;margin:8px 0}
+.home-progress>div{height:100%;background:#b8f2dc;border-radius:20px}
+.home-ring{width:116px;height:116px;flex-shrink:0}
+.home-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font-family:Manrope,Arial,sans-serif}
+.home-metrics>div{display:flex;flex-direction:column;align-items:center;justify-content:center;background:white;border:1px solid #dce5f1;border-radius:16px;padding:16px 8px;min-height:83px;gap:4px}
+.home-metrics strong{font-size:clamp(18px,3.7vw,28px);font-weight:800;color:#172541;letter-spacing:-.04em;text-align:center}
+.home-metrics span{font-size:12px;color:#53647e;text-align:center}
+.st-key-home_cards [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:12px!important}
+.st-key-home_cards [data-testid="stColumn"]{min-width:0!important;flex:1 1 0!important}
+.st-key-home_cards button{background:white;color:#172541;border:1px solid #dce5f1;border-radius:17px;min-height:104px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:12px;padding:18px;box-shadow:none}
+.st-key-home_cards button [data-testid="stIconMaterial"]{font-size:28px;color:#3458d5}
+.st-key-home_cards button p{font-size:15px;line-height:1.3;text-align:left;font-weight:700}
+.st-key-home_cards button:hover{background:#edf2ff;color:#2846b5;border-color:#b8c7f8;transform:none}
+.st-key-cam_bottomnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,1040px);background:#f4f7fb;border:1px solid #dce5f1;border-bottom:0;border-radius:18px 18px 0 0;padding:8px 12px max(8px,env(safe-area-inset-bottom));z-index:990;box-shadow:0 -4px 20px #17254109}
+.st-key-cam_bottomnav [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:4px!important}
+.st-key-cam_bottomnav [data-testid="stColumn"]{min-width:0!important;flex:1 1 0!important}
+.st-key-cam_bottomnav button{background:transparent!important;color:#64748b!important;border:0!important;border-radius:10px!important;min-height:54px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:4px;box-shadow:none}
+.st-key-cam_bottomnav button[data-testid="stBaseButton-primary"]{background:#e8eeff!important;color:#3458d5!important}
+.st-key-cam_bottomnav button:hover{background:#e8edff!important;color:#3458d5!important;transform:none}
+.st-key-cam_bottomnav button [data-testid="stIconMaterial"]{font-size:22px}
+.st-key-cam_bottomnav button p{font-size:12px;line-height:1.25;text-align:center;white-space:normal}
+@media(max-width:650px){.home-goal{padding:17px;gap:8px;min-height:156px}.home-ring{width:88px;height:88px}.goal-caption{font-size:11px}.home-metrics{gap:7px}.home-metrics>div{padding:12px 4px;min-height:75px}.home-metrics span{font-size:10px}.st-key-home_cards button{min-height:98px;padding:13px;gap:9px}.st-key-home_cards button p{font-size:13px}.st-key-home_cards [data-testid="stHorizontalBlock"]{gap:8px!important}.st-key-cam_bottomnav button p{font-size:10px!important}.st-key-cam_topbar .cam-wordmark{font-size:25px}.st-key-cam_bottomnav{padding-inline:6px}.st-key-cam_topbar [data-testid="stColumn"]:not(:first-child){flex-basis:36px!important;width:36px!important}}
 </style>""",unsafe_allow_html=True)
 TOPICS={
 'Türkçe':['Sözcükte anlam','Cümlede anlam','Paragraf','Ses bilgisi','Sözcük türleri','Cümlenin ögeleri','Yazım kuralları','Noktalama','Sözel mantık'],
@@ -78,8 +117,18 @@ if not s.get('entered_v08',False):
         s.entered_v08=True
         st.rerun()
     st.stop()
-st.markdown('<div class="cam-header"><div class="cam-wordmark">ÇAM <span>Akademi</span></div><small>KPSS · Ar-Ge önizleme</small></div>',unsafe_allow_html=True)
-level=st.selectbox('Sınav seviyen',['Ortaöğretim','Ön lisans','Lisans'],key='level')
+LEVELS=['Ortaöğretim','Ön lisans','Lisans']
+if s.get('selected_level') not in LEVELS:
+    s.selected_level=s.get('level') if s.get('level') in LEVELS else LEVELS[0]
+level=s.selected_level
+with st.container(key='cam_topbar'):
+    brand,bell,account=st.columns([8,1,1],gap='small')
+    with brand:
+        st.markdown('<div class="cam-wordmark">ÇAM <span>Akademi</span></div>',unsafe_allow_html=True)
+    with bell:
+        st.button(':material/notifications:',key='top_notifications',help='Bildirimler',use_container_width=True,on_click=lambda: setattr(s,'page','Bildirimler'))
+    with account:
+        st.button(':material/account_circle:',key='top_profile',help='Profil',use_container_width=True,on_click=lambda: setattr(s,'page','Profil'))
 def go(page):
     s.page=page
     if page in ['Soru bankası','Deneme sınavları']: s.q=0
@@ -116,11 +165,7 @@ results=stats()
 weak=sorted([name for name,vals in results.items() if vals],key=lambda name:sum(results[name])/len(results[name]))
 focus=weak[0] if weak else 'Türkçe'
 unknown=next((name for name,vals in results.items() if not vals),focus)
-nav=[('Ana sayfa','Ana sayfa'),('Eğitim','Dersler'),('Akıllı koç','Akıllı koç'),('Kariyer','Kariyer ve atama merkezi'),('Profil','Profil')]
-active_page = 'Profil' if s.page=='Kurucu paneli' else s.page if s.page in [p for _,p in nav] else ('Akıllı koç' if s.page=='Bilgi DNA’m' else 'Dersler')
-for i,(col,(label,page)) in enumerate(zip(st.columns(5),nav)):
-    with col:
-        if st.button(label,key=f'nav{i}',type='primary' if active_page==page else 'secondary',use_container_width=True): go(page)
+nav=[('house','Ana sayfa','Ana sayfa'),('menu_book','Eğitim','Dersler'),('psychology','Koç','Akıllı koç'),('work_outline','Kariyer','Kariyer ve atama merkezi'),('person','Profil','Profil')]
 st.markdown("""<style>
 .focus-scene {position:relative;overflow:hidden;border-radius:24px;height:180px;display:grid;place-items:center;text-align:center;color:#fff;background:linear-gradient(135deg,#14283c,#426079);}
 .focus-scene.library {background:linear-gradient(135deg,#30251d,#98754b)}
@@ -134,37 +179,28 @@ st.markdown("""<style>
 if s.page=='Ana sayfa':
     all_answers=[v for vals in results.values() for v in vals]
     rate=round(100*sum(all_answers)/len(all_answers)) if all_answers else None
-    total_topics=sum(map(len,TOPICS.values()))
-    completed_topics=sum(bool(v) for k,v in s.done.items() if k.startswith(level+'|'))
-    progress=round(100*completed_topics/total_topics)
-    st.markdown('<div class="section-intro"><strong>Geleceğin için bugün.</strong><span>Öğrenme alanın, hedeflerin ve çalışma planın bir arada.</span></div>',unsafe_allow_html=True)
-    st.markdown(f'<div class="orbit-panel"><div class="orbit-copy"><small>2028 KPSS · Kişisel hedef</small><strong>{profile_coach["target"]} puana doğru</strong><span>{completed_topics}/{total_topics} konu tamamlandı · {level}</span></div>{orbit(progress)}</div>',unsafe_allow_html=True)
-    a,b,c=st.columns(3)
-    a.metric('Bugünkü çalışma',duration(today_seconds()))
-    b.metric('Çözülen soru',len(all_answers))
-    c.metric('Doğru oranı',f'%{rate}' if rate is not None else '—')
-    st.subheader('Çalışmaya devam et')
-    features=[('01 / Eğitim','Soru bankası','Örnek soruları çöz, açıklamaları incele.','Soru bankası'),('02 / Odak','Odaklanma odası','Kronometre ve çalışma sesleri.','Odaklanma odası'),('03 / Kişisel gelişim','Akıllı KPSS koçu','Çalışma verilerine göre öneriler.','Akıllı koç'),('04 / Gelecek','Kariyer merkezi','Atama ve tercih araçlarını keşfet.','Kariyer ve atama merkezi')]
-    for i in range(0,len(features),2):
-        for j,(col,(tag,title,desc,page)) in enumerate(zip(st.columns(2),features[i:i+2])):
-            with col:
-                st.markdown(f'<div class="cam-feature"><small>{tag}</small><strong>{title}</strong><span>{desc}</span></div>',unsafe_allow_html=True)
-                if st.button('Aç',key=f'menu_home_{i}_{j}',use_container_width=True): go(page)
-    st.subheader('Bugünkü programın')
-    tasks=[f'{focus} · {profile_coach["minutes"]//3} dakika konu tekrarı',f'{unknown} · örnek soru çözümü','Yanlış soruları ve notları gözden geçir']
-    daykey=(level,study_day().isoformat())
-    completed=s.daily_tasks.setdefault(daykey,{})
-    with st.container(border=True):
-        for i,task in enumerate(tasks):
-            completed[task]=st.checkbox(task,value=completed.get(task,False),key=f'daily_{daykey}_{task}')
-        count=sum(bool(completed.get(task)) for task in tasks)
-        st.progress(count/len(tasks),text=f'{count}/{len(tasks)} görev tamamlandı')
-        st.progress(min(1.0,today_seconds()/(profile_coach['minutes']*60)),text=f'Günlük çalışma hedefi: {profile_coach["minutes"]} dk.')
-    a,b=st.columns(2)
-    if a.button('Kronometreyi aç',use_container_width=True): go('Çalışma takibim')
-    if b.button('Öğrenme profilim',use_container_width=True): go('Bilgi DNA’m')
-    if st.button('Memuriyet yolculuğum',use_container_width=True): go('Memuriyet yolculuğum')
-    st.caption('Ar-Ge önizlemesi · Öğrenci verileri bu oturumdan hesaplanır.')
+    minutes_goal=int(profile_coach['minutes'])
+    studied=today_seconds()
+    studied_minutes=int(studied)//60
+    ratio=max(0,min(1,studied/(minutes_goal*60)))
+    percent=round(ratio*100)
+    arc=276.46*ratio
+    ring=f'''<svg class="home-ring" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Günlük çalışma hedefinin yüzde {percent} kadarı"><circle cx="55" cy="55" r="44" fill="none" stroke="#40547e" stroke-width="6"/>{f'<circle cx="55" cy="55" r="44" fill="none" stroke="#b8f2dc" stroke-width="6" stroke-dasharray="{arc:.2f} 276.46" stroke-linecap="round" transform="rotate(-90 55 55)"/>' if ratio else ''}<text x="55" y="61" text-anchor="middle" font-size="23" font-weight="800" fill="white">%{percent}</text></svg>'''
+    st.markdown('<div class="home-greeting"><strong>Geleceğin için bugün.</strong><span>2028 KPSS hazırlık yolculuğun</span></div>',unsafe_allow_html=True)
+    st.markdown(f'''<div class="home-goal"><div class="home-goal-copy"><small>Kişisel hedefin</small><strong>{profile_coach['target']} KPSS puanı</strong><div class="goal-caption">Bugünkü hedef: {minutes_goal} dakika</div><div class="home-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{percent}"><div style="width:{ratio*100:.2f}%"></div></div><div class="goal-caption">{studied_minutes} / {minutes_goal} dakika</div></div>{ring}</div>''',unsafe_allow_html=True)
+    success=f'%{rate}' if rate is not None else '—'
+    st.markdown(f'''<div class="home-metrics"><div><strong>{studied_minutes} dk.</strong><span>Çalışma</span></div><div><strong>{len(all_answers)}</strong><span>Çözülen soru</span></div><div><strong>{success}</strong><span>Başarı</span></div></div>''',unsafe_allow_html=True)
+    st.subheader('Çalışmaya başla')
+    features=[('menu_book','Eğitim merkezi','Dersler'),('headphones','Odaklanma odası','Odaklanma odası'),('psychology','Akıllı KPSS koçu','Akıllı koç'),('account_balance','Kariyer merkezi','Kariyer ve atama merkezi')]
+    with st.container(key='home_cards'):
+        for i in range(0,len(features),2):
+            for j,(col,(icon,title,page)) in enumerate(zip(st.columns(2,gap='small'),features[i:i+2])):
+                with col:
+                    st.button(title,icon=f':material/{icon}:',key=f'home_card_{i+j}',use_container_width=True,on_click=lambda page=page: setattr(s,'page',page))
+elif s.page=='Bildirimler':
+    st.title('Bildirimler')
+    st.info('Henüz bildirim yok. Bu Ar-Ge sürümünde canlı bildirim sistemi bağlı değil.')
+    if st.button('Ana sayfaya dön',key='notifications_back'): go('Ana sayfa')
 elif s.page=='Dersler':
     st.title('Eğitim merkezi')
     st.markdown('<div class="section-intro"><span>Derslerini, tekrarlarını ve denemelerini tek alandan yönet.</span></div>',unsafe_allow_html=True)
@@ -176,6 +212,7 @@ elif s.page=='Dersler':
     st.button('Odaklanma odası',key='education_room',use_container_width=True,on_click=lambda: setattr(st.session_state,'page','Odaklanma odası'))
 elif s.page=='Profil':
     st.title('Çalışma profilim')
+    st.selectbox('Sınav seviyen',LEVELS,index=LEVELS.index(level),key='profile_level_widget',on_change=lambda: setattr(s,'selected_level',s.profile_level_widget))
     with st.form('coach_profile_'+level):
         target=st.slider('Hedef KPSS puanı',50,100,int(profile_coach['target']))
         minutes=st.slider('Günlük çalışma süresi (dakika)',15,180,int(profile_coach['minutes']),step=15)
@@ -213,6 +250,17 @@ elif s.page=='Akıllı koç':
         st.write(f'Bu derste {len(vals)} cevapta {sum(vals)} doğru kaydedildi. Daha fazla soru çözerek ölçümü güçlendir.')
     st.write(f'Günlük hedefin: {profile_coach["minutes"]} dakika. Henüz ölçülmemiş ders: {unknown}.' if not results[unknown] else f'Günlük hedefin: {profile_coach["minutes"]} dakika.')
     st.write('Bugün kaydedilen çalışma: '+duration(today_seconds()))
+    st.subheader('Bugünkü programın')
+    tasks=[f'{focus} · {profile_coach["minutes"]//3} dakika konu tekrarı',f'{unknown} · örnek soru çözümü','Yanlış soruları ve notları gözden geçir']
+    daykey=(level,study_day().isoformat())
+    completed=s.daily_tasks.setdefault(daykey,{})
+    with st.container(border=True):
+        for i,task in enumerate(tasks):
+            completed[task]=st.checkbox(task,value=completed.get(task,False),key=f'daily_{daykey}_{task}')
+        count=sum(bool(completed.get(task)) for task in tasks)
+        st.progress(count/len(tasks),text=f'{count}/{len(tasks)} görev tamamlandı')
+        st.progress(min(1.0,today_seconds()/(profile_coach['minutes']*60)),text=f'Günlük çalışma hedefi: {profile_coach["minutes"]} dk.')
+    if st.button('Kronometreyi aç',key='coach_timer'): go('Çalışma takibim')
     if st.button('Bilgi DNA’mı incele'): go('Bilgi DNA’m')
     if st.button('Soru çözmeye başla'): go('Soru bankası')
 elif s.page=='Bilgi DNA’m':
@@ -231,6 +279,7 @@ elif s.page=='Bilgi DNA’m':
     if st.button('Koç önerilerime dön'): go('Akıllı koç')
 elif s.page=='Kariyer ve atama merkezi':
     st.title('Kariyer ve atama merkezi')
+    if st.button('Memuriyet yolculuğum',key='career_journey',use_container_width=True): go('Memuriyet yolculuğum')
     st.markdown('<div class="cam-feature"><small>MEMURİYET YOLCULUĞU</small><strong>Kariyer radarı</strong><span>İlan filtreleri, tercih araçları ve başvuru takvimi.</span></div>',unsafe_allow_html=True)
     st.caption('Ar-Ge demosu · Aşağıdaki ilanlar ve puanlar tamamen kurgusaldır.')
     if 'career_saved' not in s: s.career_saved=[]
@@ -415,7 +464,8 @@ elif s.page in ['Çalışma takibim','Odaklanma odası']:
             st.markdown("""<style>
 .stApp {background:radial-gradient(ellipse at 50% 10%,#23365d,#080f21 75%) !important;color-scheme:dark}
 .stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label,.cam-wordmark,.cam-header small {color:#e5edff!important}
-.cam-header {border-color:#405276!important}
+.cam-header,.st-key-cam_topbar {border-color:#405276!important}
+.st-key-cam_topbar button {color:#e5edff!important}
 [data-testid="stVerticalBlockBorderWrapper"],[data-testid="stForm"] {background:#17243d!important;border-color:#405276!important}
 .stApp button p {color:inherit!important}
 [data-testid="stMetricValue"] {color:#e5edff!important}
@@ -490,28 +540,30 @@ elif s.page in ['Çalışma takibim','Odaklanma odası']:
         st.metric('Tamamlanan konu',sum(v for k,v in s.done.items() if k.startswith(level+'|')))
         if answers: st.progress(correct/len(answers),text=f'Başarı: %{round(100*correct/len(answers))}')
         st.caption('Veriler yalnızca mevcut oturumda tutulur.')
-st.divider()
-st.caption('ÇAM Akademi · V0.18 · Ar-Ge sürümü · Veriler oturumluk')
+if s.page!='Ana sayfa':
+    st.divider()
+    st.caption('ÇAM Akademi · V0.19 · Ar-Ge sürümü · Veriler oturumluk')
 
 # Aslan ve canlı koçluk: bağımsız demo bileşenleri.
 st.markdown("""<style>
-.block-container {padding-bottom:120px}
-.st-key-aslan_float {position:fixed;right:18px;bottom:18px;width:158px;z-index:999;}
+.block-container {padding-bottom:150px}
+.st-key-aslan_float {position:fixed;right:18px;bottom:86px;width:158px;z-index:999;}
 .st-key-aslan_float button {border-radius:16px!important;box-shadow:0 8px 24px #17243d26;min-height:44px;background:#172541;}
 .st-key-aslan_float button p {font-size:13px;}
 .st-key-aslan_float svg {display:block;margin-left:auto;width:48px;height:48px;filter:drop-shadow(0 5px 8px #17243d22)}
-@media(max-width:600px){.st-key-aslan_float{right:10px;bottom:10px;width:138px}.st-key-aslan_float button p{font-size:11px}}
+@media(max-width:600px){.st-key-aslan_float{right:10px;bottom:83px;width:138px}.st-key-aslan_float button p{font-size:11px}}
 </style>""",unsafe_allow_html=True)
 if 'aslan_messages' not in s: s.aslan_messages=[]
 if 'premium_demo' not in s: s.premium_demo=False
 if 'support_open' not in s: s.support_open=False
 if 'aslan_open' not in s: s.aslan_open=False
 if 'support_requests' not in s: s.support_requests=[]
-with st.container(key='aslan_float'):
-    st.markdown('<svg width="76" height="76" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Aslan maskotu"><circle cx="50" cy="50" r="47" fill="#fff5df"/><path d="M50 7 Q65 2 72 18 Q94 16 91 38 Q105 52 88 65 Q90 86 68 85 Q50 103 32 85 Q10 86 12 65 Q-5 52 9 38 Q6 16 28 18 Q35 2 50 7" fill="#b97627"/><circle cx="28" cy="32" r="12" fill="#efb65d"/><circle cx="72" cy="32" r="12" fill="#efb65d"/><ellipse cx="50" cy="53" rx="30" ry="32" fill="#f6c878"/><ellipse cx="50" cy="65" rx="20" ry="14" fill="#fff1cf"/><circle cx="38" cy="48" r="4" fill="#17243d"/><circle cx="62" cy="48" r="4" fill="#17243d"/><path d="M44 59 Q50 55 56 59 L50 65Z" fill="#17243d"/><path d="M50 65 Q44 73 39 68 M50 65 Q56 73 61 68" fill="none" stroke="#17243d" stroke-width="2" stroke-linecap="round"/><path d="M30 81 Q50 90 70 81 L65 93 L35 93Z" fill="#5264df"/></svg>',unsafe_allow_html=True)
-    if st.button('Aslan’a sor',key='aslan_toggle',use_container_width=True):
-        s.aslan_open=True
-        st.rerun()
+if s.page!='Ana sayfa':
+    with st.container(key='aslan_float'):
+        st.markdown('<svg width="76" height="76" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Aslan maskotu"><circle cx="50" cy="50" r="47" fill="#fff5df"/><path d="M50 7 Q65 2 72 18 Q94 16 91 38 Q105 52 88 65 Q90 86 68 85 Q50 103 32 85 Q10 86 12 65 Q-5 52 9 38 Q6 16 28 18 Q35 2 50 7" fill="#b97627"/><circle cx="28" cy="32" r="12" fill="#efb65d"/><circle cx="72" cy="32" r="12" fill="#efb65d"/><ellipse cx="50" cy="53" rx="30" ry="32" fill="#f6c878"/><ellipse cx="50" cy="65" rx="20" ry="14" fill="#fff1cf"/><circle cx="38" cy="48" r="4" fill="#17243d"/><circle cx="62" cy="48" r="4" fill="#17243d"/><path d="M44 59 Q50 55 56 59 L50 65Z" fill="#17243d"/><path d="M50 65 Q44 73 39 68 M50 65 Q56 73 61 68" fill="none" stroke="#17243d" stroke-width="2" stroke-linecap="round"/><path d="M30 81 Q50 90 70 81 L65 93 L35 93Z" fill="#5264df"/></svg>',unsafe_allow_html=True)
+        if st.button('Aslan’a sor',key='aslan_toggle',use_container_width=True):
+            s.aslan_open=True
+            st.rerun()
 
 def aslan_reply(prompt):
     q=prompt.casefold()
@@ -557,8 +609,14 @@ def support_dialog():
     if st.button('Kapat',key='support_close'):
         s.support_open=False; st.rerun()
 
-if st.button('Canlı destek · Premium',key='live_support',use_container_width=True):
-    s.support_open=True; s.aslan_open=False; st.rerun()
+if s.page!='Ana sayfa':
+    if st.button('Canlı destek · Premium',key='live_support',use_container_width=True):
+        s.support_open=True; s.aslan_open=False; st.rerun()
+active_page = s.page if s.page in [page for _,_,page in nav] else ('Profil' if s.page in ['Kurucu paneli','Bildirimler'] else 'Akıllı koç' if s.page=='Bilgi DNA’m' else 'Kariyer ve atama merkezi' if s.page=='Memuriyet yolculuğum' else 'Dersler')
+with st.container(key='cam_bottomnav'):
+    for i,(col,(icon,label,page)) in enumerate(zip(st.columns(5,gap='small'),nav)):
+        with col:
+            st.button(label,icon=f':material/{icon}:',key=f'nav{i}',type='primary' if active_page==page else 'secondary',use_container_width=True,on_click=lambda page=page: setattr(s,'page',page))
 if s.support_open: support_dialog()
 elif s.aslan_open: aslan_dialog()
 
