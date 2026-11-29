@@ -243,6 +243,218 @@ def focus_audio_html(world, fullscreen=True):
 
 if s.get('focus_world') not in FOCUS_WORLDS: s.focus_world='space'
 
+# V029: authenticated, per-browser-session Supabase REST integration.
+# No service role, no shared auth cache and no new package dependency.
+import json as _json
+import uuid as _uuid
+from urllib.request import Request as _Request, urlopen as _urlopen
+from urllib.parse import urlencode as _urlencode, urlsplit as _urlsplit
+from urllib.error import HTTPError as _HTTPError, URLError as _URLError
+import html as _group_html
+
+class GroupError(Exception):
+    pass
+
+class GroupHTTPError(GroupError):
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f'Sunucu isteği tamamlanamadı (HTTP {status}).')
+
+def group_config():
+    try:
+        url = str(st.secrets['SUPABASE_URL']).strip().rstrip('/')
+        key = str(st.secrets['SUPABASE_KEY']).strip()
+        p = _urlsplit(url)
+        if (p.scheme != 'https' or not (p.hostname or '').endswith('.supabase.co')
+                or p.path or p.query or p.fragment or p.username or p.password or p.port
+                or not key.startswith('sb_publishable_')):
+            raise ValueError('config')
+        return url, key
+    except Exception:
+        raise GroupError('Streamlit Secrets bölümündeki SUPABASE_URL ve SUPABASE_KEY ayarlarını kontrol et.') from None
+
+def group_request(path, *, method='GET', body=None, token=None, minimal=False):
+    url, key = group_config()
+    headers = {'apikey': key, 'Accept': 'application/json'}
+    if token: headers['Authorization'] = 'Bearer ' + token
+    if minimal: headers['Prefer'] = 'return=minimal'
+    data = None
+    if body is not None:
+        data = _json.dumps(body).encode('utf-8')
+        headers['Content-Type'] = 'application/json'
+    req = _Request(url + path, data=data, headers=headers, method=method)
+    try:
+        with _urlopen(req, timeout=8) as response:
+            raw = response.read()
+            return _json.loads(raw) if raw else None
+    except _HTTPError as exc:
+        raise GroupHTTPError(exc.code) from None
+    except (_URLError, TimeoutError, OSError, ValueError):
+        raise GroupError('Veri tabanına ulaşılamadı. Bağlantıyı kontrol edip tekrar dene.') from None
+
+def group_set_auth(data):
+    if not isinstance(data, dict) or not data.get('access_token') or not data.get('refresh_token') or not data.get('user', {}).get('id'):
+        raise GroupError('Giriş oturumu alınamadı.')
+    s.group_auth = dict(access=data['access_token'], refresh=data['refresh_token'],
+                        uid=data['user']['id'], expiry=time.time()+int(data.get('expires_in',3600)))
+
+def group_token():
+    auth = s.get('group_auth')
+    if not auth: raise GroupError('Önce hesabına giriş yap.')
+    if time.time() >= auth['expiry']-60:
+        try:
+            data=group_request('/auth/v1/token?grant_type=refresh_token', method='POST', body={'refresh_token':auth['refresh']})
+            group_set_auth(data)
+        except GroupHTTPError as exc:
+            if exc.status in (400,401,403):
+                s.pop('group_auth',None)
+                raise GroupError('Giriş oturumun sona erdi. Lobiye dönüp yeniden giriş yap.') from None
+            raise
+    return s.group_auth['access']
+
+def group_api(path, *, method='GET', body=None, minimal=False):
+    return group_request('/rest/v1/'+path,method=method,body=body,token=group_token(),minimal=minimal)
+
+def group_rpc(name, body):
+    return group_api('rpc/'+name,method='POST',body=body)
+
+def group_room_id(value):
+    try: return str(_uuid.UUID(str(value).strip()))
+    except (ValueError,TypeError,AttributeError): raise GroupError('Davet kodunu eksiksiz gir.') from None
+
+def group_rooms():
+    return group_api('study_rooms?'+_urlencode({'select':'id,name,invite_code,atmosphere,is_active','is_active':'eq.true','order':'created_at.desc'})) or []
+
+def group_enter(room_id):
+    if s.study_timer is not None:
+        raise GroupError('Önce mevcut bireysel çalışma oturumunu bitir ve kaydet.')
+    room_id=group_room_id(room_id)
+    rows=group_api('study_rooms?'+_urlencode({'select':'id,name,invite_code,atmosphere','id':'eq.'+room_id,'is_active':'eq.true'})) or []
+    if not rows: raise GroupError('Oda bulunamadı veya bu odaya erişimin yok.')
+    room=rows[0]
+    if room['atmosphere'] not in FOCUS_WORLDS: raise GroupError('Bu odanın atmosferi desteklenmiyor.')
+    group_rpc('update_study_status',{'p_room_id':room_id,'p_status':'waiting','p_elapsed_seconds':0})
+    s.group_active_room=room
+    s.focus_world=room['atmosphere']; s.space_done=False
+    go('Yıldızlı gece odası')
+
+def group_sync(room, timer=None):
+    status='waiting' if timer is None else ('studying' if timer['start'] is not None else 'paused')
+    sec=max(0,int(elapsed(timer))) if timer else 0
+    group_rpc('update_study_status',{'p_room_id':room['id'],'p_status':status,'p_elapsed_seconds':sec})
+
+def group_save_session(room, record):
+    try:
+        group_api('study_sessions',method='POST',minimal=True,body={
+            'room_id':room['id'],'user_id':s.group_auth['uid'],'subject':record['subject'],
+            'topic':record['topic'],'duration_seconds':int(record['seconds'])})
+        s.group_notice='Çalışma süren ortak veri tabanına kaydedildi.'
+    except (GroupError,KeyError):
+        s.group_notice='Çalışman bu oturuma kaydedildi; veri tabanı kaydı doğrulanamadı.'
+
+def group_presence(member, now=None):
+    try:
+        seen=datetime.fromisoformat(str(member['last_seen']).replace('Z','+00:00'))
+        age=((now or datetime.now(timezone.utc))-seen).total_seconds()
+        return -60 <= age <= 40
+    except (ValueError,TypeError,KeyError): return False
+
+def group_clock_label(seconds):
+    sec=max(0,int(seconds or 0))
+    return f'{sec//3600:02d}:{sec//60%60:02d}:{sec%60:02d}'
+
+def group_members_view(room):
+    try:
+        group_sync(room,s.study_timer)
+        rows=group_api('room_members?'+_urlencode({'select':'user_id,display_name,status,elapsed_seconds,last_seen','room_id':'eq.'+room['id'],'order':'joined_at.asc'})) or []
+        visible=[m for m in rows if group_presence(m)]
+        labels={'waiting':'Hazır','studying':'Çalışıyor','paused':'Duraklatıldı','break':'Molada'}
+        chips=[]
+        for m in visible:
+            name=_group_html.escape(str(m['display_name']))
+            if m['user_id']==s.group_auth['uid']: name+=' (sen)'
+            status=labels.get(m['status'],'Hazır')
+            chips.append(f'<span class="cam-group-chip"><strong>{name}</strong> <small>{status} · {group_clock_label(m["elapsed_seconds"])}</small></span>')
+        title=_group_html.escape(str(room['name']))
+        st.markdown('<div class="cam-group-live"><div class="cam-group-title">'+title+' · '+str(len(visible))+' aktif</div><div class="cam-group-chips">'+''.join(chips)+'</div></div>',unsafe_allow_html=True)
+        if s.get('group_notice'): st.caption(s.group_notice)
+    except GroupError as exc:
+        st.caption('Ortak oda: '+str(exc))
+
+def group_lobby():
+    st.markdown('### Birlikte çalış')
+    st.caption('Arkadaşlarınla aynı dünyada, kendi ritminde çalış.')
+    if st.button('Odaklanma dünyalarına dön',key='group_back',icon=':material/arrow_back:'): go('Odaklanma odası')
+    try: group_config()
+    except GroupError as exc:
+        st.warning(str(exc)); return
+    if not s.get('group_auth'):
+        with st.form('group_login',clear_on_submit=True):
+            st.markdown('**ÇAM Akademi hesabın**')
+            email=st.text_input('E-posta',max_chars=254)
+            password=st.text_input('Şifre',type='password')
+            submitted=st.form_submit_button('Giriş yap',use_container_width=True,type='primary')
+        if submitted:
+            try:
+                if not email.strip() or not password: raise GroupError('E-posta ve şifreni gir.')
+                group_set_auth(group_request('/auth/v1/token?grant_type=password',method='POST',body={'email':email.strip(),'password':password}))
+                st.rerun()
+            except GroupHTTPError as exc:
+                st.error('Giriş başarısız. E-posta ve şifreni kontrol et.' if exc.status in (400,401,403) else str(exc))
+            except GroupError as exc: st.error(str(exc))
+        return
+    if st.button('Hesaptan çık',key='group_logout'):
+        try: group_request('/auth/v1/logout?scope=local',method='POST',token=group_token())
+        except GroupError: pass
+        for key in ('group_auth','group_active_room','group_notice','group_display_name','group_room_name','group_invite'):
+            s.pop(key,None)
+        st.rerun()
+    if s.get('group_notice'): st.info(s.pop('group_notice'))
+    if s.study_timer is not None: st.warning('Ortak odaya girmeden önce bireysel çalışma oturumunu bitir ve kaydet.')
+    display=st.text_input('Odada görünen adın',key='group_display_name',max_chars=40,placeholder='Adın')
+    worlds=list(FOCUS_WORLDS)
+    with st.container(border=True):
+        st.markdown('**Özel oda oluştur**')
+        with st.form('group_create'):
+            name=st.text_input('Oda adı',key='group_room_name',max_chars=80,placeholder='Örneğin Gece ekibi')
+            world=st.selectbox('Atmosfer',worlds,format_func=lambda x:FOCUS_WORLDS[x][0])
+            create=st.form_submit_button('Oda oluştur',use_container_width=True,type='primary',disabled=s.study_timer is not None)
+        if create:
+            try:
+                if not display.strip() or not name.strip(): raise GroupError('Görünen adını ve oda adını gir.')
+                room_id=group_rpc('create_study_room',{'p_name':name.strip(),'p_atmosphere':world,'p_display_name':display.strip()})
+                s.group_notice='Odan oluşturuldu. Aşağıdaki davet kodunu arkadaşlarına gönderebilirsin.'
+                st.rerun()
+            except GroupError as exc: st.error(str(exc))
+    with st.container(border=True):
+        st.markdown('**Arkadaşının odasına katıl**')
+        with st.form('group_join'):
+            code=st.text_input('Davet kodu',key='group_invite',max_chars=64)
+            join=st.form_submit_button('Katıl',use_container_width=True,disabled=s.study_timer is not None)
+        if join:
+            try:
+                if not display.strip(): raise GroupError('Önce görünen adını yaz.')
+                room_id=group_rpc('join_study_room',{'p_invite_code':group_room_id(code),'p_display_name':display.strip()})
+                s.group_notice='Odaya katıldın. Aşağıdan çalışma odasına girebilirsin.'
+                st.rerun()
+            except GroupHTTPError as exc: st.error('Davet kodunu ve oda durumunu kontrol et. '+str(exc))
+            except GroupError as exc: st.error(str(exc))
+    st.markdown('**Odalarım**')
+    try:
+        rooms=group_rooms()
+        if not rooms: st.caption('Henüz bir odan yok.')
+        for room in rooms:
+            with st.container(border=True):
+                st.text(room['name'])
+                st.caption(FOCUS_WORLDS.get(room['atmosphere'],('Bilinmeyen ortam',))[0]+' · Özel oda')
+                st.caption('Davet kodu (kopyala ve arkadaşına gönder)')
+                st.code(str(room['invite_code']),language=None)
+                if st.button('Odaya gir',key='group_enter_'+room['id'],use_container_width=True,disabled=s.study_timer is not None):
+                    group_enter(room['id'])
+    except GroupError as exc: st.error(str(exc))
+    st.caption('İlk ortak oda denemesi · Durumlar yaklaşık 10 saniyede bir yenilenir. Lobiye dönmek oda üyeliğini silmez.')
+
+
 if s.page=='Yıldızlı gece odası':
     import html
     import streamlit.components.v1 as components
@@ -302,6 +514,14 @@ if s.page=='Yıldızlı gece odası':
     if 'space_done' not in s: s.space_done=False
     def space_exit():
         t=s.study_timer
+        group=s.get('group_active_room')
+        if group:
+            if t: space_finish()
+            try: group_sync(group,None)
+            except GroupError: pass
+            s.pop('group_active_room',None)
+            s.page='Birlikte çalış'; s.space_done=False
+            return
         if t and t['start'] is not None:
             t['seconds']=elapsed(t); t['start']=None
         s.page='Odaklanma odası'; s.space_done=False
@@ -310,6 +530,22 @@ if s.page=='Yıldızlı gece odası':
         motion_toggle = '' if s.focus_world=='space' else '<label class="cam-motion-toggle"><input id="cam-motion-off" type="checkbox"> Hareketi kapat</label>'
         with brand: st.markdown(f'<div class="space-brand">ÇAM Akademi / {html.escape(world_name)}</div>'+motion_toggle,unsafe_allow_html=True)
         with leave: st.button('Odadan çık',icon=':material/arrow_back:',key='space_exit',use_container_width=True,on_click=space_exit)
+    group_room=s.get('group_active_room')
+    if group_room:
+        st.markdown("""<style>
+        .cam-group-live{max-width:800px;margin:0 auto;text-align:center;color:#dce7f8;font-family:Manrope,Arial}
+        .cam-group-title{font-size:12px;letter-spacing:.07em;margin-bottom:7px;text-shadow:0 1px 8px #000}
+        .cam-group-chips{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+        .cam-group-chip{background:#081323b8;border:1px solid #8298b54d;border-radius:20px;padding:5px 11px;font-size:12px}
+        .cam-group-chip small{color:#c4d5e6;font-size:10px}
+        .st-key-group_live{transition:opacity .35s ease}
+        html.cam-space-idle .st-key-group_live{opacity:0!important;pointer-events:none!important}
+        </style>""",unsafe_allow_html=True)
+        @st.fragment(run_every=10)
+        def group_live_fragment():
+            with st.container(key='group_live'):
+                group_members_view(group_room)
+        group_live_fragment()
     t=s.study_timer
     with st.container(key='space_setup'):
         if t is None and not s.space_done:
@@ -337,6 +573,7 @@ if s.page=='Yıldızlı gece odası':
         if secs>=1:
             record=dict(level=timer['level'],subject=timer['subject'],topic=timer['topic'],seconds=secs,date=study_day(),night_session=timer.get('night_session',False))
             s.study_logs.append(record);s.room_last_session=dict(record,goal_minutes=timer.get('goal_minutes',goal));s.space_done=True
+            if s.get('group_active_room'): group_save_session(s.group_active_room,record)
         else:s.space_done=False
         s.study_timer=None
     def space_reset(): s.space_done=False
@@ -643,6 +880,8 @@ elif s.page=='Memuriyet yolculuğum':
     if st.button('Sınav provası · Mini deneme'): go('Deneme sınavları')
     if st.button('Tercih ve atama süreci'): go('Kariyer ve atama merkezi')
     st.caption('İlerleme, oturum kayıtlarını gösterir; atanma olasılığı değildir.')
+elif s.page=='Birlikte çalış':
+    group_lobby()
 elif s.page=='Odaklanma odası':
     import html
     import math
@@ -672,6 +911,7 @@ elif s.page=='Odaklanma odası':
     back, tracking_btn=st.columns(2)
     if back.button('Ana sayfa',icon=':material/arrow_back:',key='room_exit',use_container_width=True): go('Ana sayfa')
     if tracking_btn.button('Çalışma takibim',icon=':material/monitoring:',key='room_track',use_container_width=True): go('Çalışma takibim')
+    if st.button('Birlikte çalış',key='open_group_lobby',icon=':material/group:',use_container_width=True): go('Birlikte çalış')
     # V025: visual room picker. Native buttons preserve Streamlit navigation and keyboard access.
     world_css = ['<style>','.st-key-focus_worlds [data-testid="stHorizontalBlock"]{gap:14px;flex-wrap:wrap!important}', '.st-key-focus_worlds [data-testid="stColumn"]{min-width: min(260px,100%)!important}', '.st-key-focus_worlds button{width:100%;min-height:180px;display:flex;justify-content:flex-start;align-items:flex-end;text-align:left;padding:20px!important;border-radius:20px!important;border:1px solid #7186a650!important;box-shadow:0 7px 24px #101c3020;background-size:cover!important;background-position:center!important;color:white!important;text-shadow:0 2px 8px #000;transition:filter .2s ease,transform .2s ease}', '.st-key-focus_worlds button p{font:800 clamp(17px,2.5vw,24px) Manrope,Arial,sans-serif!important;color:white!important;text-align:left!important;line-height:1.2}', '.st-key-focus_worlds button:hover{filter:brightness(1.12);transform:translateY(-2px);border-color:#b5c6df!important}', '.st-key-focus_worlds button:focus-visible{outline:3px solid #91b7ff!important;outline-offset:2px}', '@media(max-width:650px){.st-key-focus_worlds button{min-height:150px;padding:14px!important}}']
     for world_id in FOCUS_WORLDS:
@@ -687,6 +927,7 @@ elif s.page=='Odaklanma odası':
                 name, category, _, _=FOCUS_WORLDS[world_id]
                 key='space_enter' if world_id=='space' else 'space_enter_'+world_id
                 if column.button(name,key=key,help=category+' · Tam ekran odaya gir',use_container_width=True):
+                    s.pop('group_active_room',None)
                     s.focus_world=world_id
                     s.space_done=False
                     go('Yıldızlı gece odası')
@@ -847,7 +1088,7 @@ elif s.page=='Çalışma takibim':
     st.metric('Tamamlanan konu',sum(v for k,v in s.done.items() if k.startswith(level+'|')))
     if answers: st.progress(correct/len(answers),text=f'Başarı: %{round(100*correct/len(answers))}')
     st.caption('Veriler yalnızca mevcut oturumda tutulur.')
-if s.page not in ['Ana sayfa','Odaklanma odası']:
+if s.page not in ['Ana sayfa','Odaklanma odası','Birlikte çalış']:
     st.divider()
     st.caption('ÇAM Akademi · V0.21 · Ar-Ge sürümü · Veriler oturumluk')
 
@@ -865,7 +1106,7 @@ if 'premium_demo' not in s: s.premium_demo=False
 if 'support_open' not in s: s.support_open=False
 if 'aslan_open' not in s: s.aslan_open=False
 if 'support_requests' not in s: s.support_requests=[]
-if s.page not in ['Ana sayfa','Odaklanma odası']:
+if s.page not in ['Ana sayfa','Odaklanma odası','Birlikte çalış']:
     with st.container(key='aslan_float'):
         st.markdown('<svg width="76" height="76" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Aslan maskotu"><circle cx="50" cy="50" r="47" fill="#fff5df"/><path d="M50 7 Q65 2 72 18 Q94 16 91 38 Q105 52 88 65 Q90 86 68 85 Q50 103 32 85 Q10 86 12 65 Q-5 52 9 38 Q6 16 28 18 Q35 2 50 7" fill="#b97627"/><circle cx="28" cy="32" r="12" fill="#efb65d"/><circle cx="72" cy="32" r="12" fill="#efb65d"/><ellipse cx="50" cy="53" rx="30" ry="32" fill="#f6c878"/><ellipse cx="50" cy="65" rx="20" ry="14" fill="#fff1cf"/><circle cx="38" cy="48" r="4" fill="#17243d"/><circle cx="62" cy="48" r="4" fill="#17243d"/><path d="M44 59 Q50 55 56 59 L50 65Z" fill="#17243d"/><path d="M50 65 Q44 73 39 68 M50 65 Q56 73 61 68" fill="none" stroke="#17243d" stroke-width="2" stroke-linecap="round"/><path d="M30 81 Q50 90 70 81 L65 93 L35 93Z" fill="#5264df"/></svg>',unsafe_allow_html=True)
         if st.button('Aslan’a sor',key='aslan_toggle',use_container_width=True):
@@ -916,7 +1157,7 @@ def support_dialog():
     if st.button('Kapat',key='support_close'):
         s.support_open=False; st.rerun()
 
-if s.page not in ['Ana sayfa','Odaklanma odası']:
+if s.page not in ['Ana sayfa','Odaklanma odası','Birlikte çalış']:
     if st.button('Canlı destek · Premium',key='live_support',use_container_width=True):
         s.support_open=True; s.aslan_open=False; st.rerun()
 active_page = s.page if s.page in [page for _,_,page in nav] else ('Profil' if s.page in ['Kurucu paneli','Bildirimler'] else 'Akıllı koç' if s.page=='Bilgi DNA’m' else 'Kariyer ve atama merkezi' if s.page=='Memuriyet yolculuğum' else 'Dersler')
