@@ -256,8 +256,9 @@ class GroupError(Exception):
     pass
 
 class GroupHTTPError(GroupError):
-    def __init__(self, status):
+    def __init__(self, status, auth_code=None):
         self.status = status
+        self.auth_code = auth_code
         super().__init__(f'Sunucu isteği tamamlanamadı (HTTP {status}).')
 
 def group_config():
@@ -288,7 +289,16 @@ def group_request(path, *, method='GET', body=None, token=None, minimal=False):
             raw = response.read()
             return _json.loads(raw) if raw else None
     except _HTTPError as exc:
-        raise GroupHTTPError(exc.code) from None
+        auth_code = None
+        if path.startswith('/auth/v1/'):
+            try:
+                payload = _json.loads(exc.read(8192))
+                candidate = payload.get('error_code') or payload.get('code')
+                if isinstance(candidate, str):
+                    auth_code = candidate
+            except (ValueError, TypeError, AttributeError, OSError):
+                pass
+        raise GroupHTTPError(exc.code, auth_code) from None
     except (_URLError, TimeoutError, OSError, ValueError):
         raise GroupError('Veri tabanına ulaşılamadı. Bağlantıyı kontrol edip tekrar dene.') from None
 
@@ -381,7 +391,61 @@ def group_members_view(room):
     except GroupError as exc:
         st.caption('Ortak oda: '+str(exc))
 
+def group_login_error(exc):
+    # Never expose raw server responses, credentials or tokens to the browser.
+    if exc.status == 429 or exc.auth_code in ('over_request_rate_limit', 'over_email_send_rate_limit'):
+        return 'Çok fazla giriş denemesi yapıldı. Birkaç dakika sonra tekrar dene.'
+    if exc.auth_code == 'invalid_credentials':
+        return 'Giriş bilgileri kabul edilmedi. Supabase’de oluşturulan e-posta ve şifreyi kontrol et.'
+    if exc.auth_code == 'email_not_confirmed':
+        return 'Giriş yapılamadı. Hesabın e-posta onayını yöneticiyle kontrol et.'
+    if exc.auth_code == 'user_banned':
+        return 'Girişe izin verilmedi. Hesap durumunu yöneticiyle kontrol et.'
+    if exc.auth_code in ('email_provider_disabled', 'provider_disabled'):
+        return 'E-posta ile giriş şu anda kullanılamıyor. Yönetici giriş ayarlarını kontrol etmeli.'
+    if exc.status in (401, 403):
+        return f'Giriş yetkilendirmesi başarısız (HTTP {exc.status}). Yönetici bağlantı ve hesap ayarlarını kontrol etmeli.'
+    if exc.status >= 500:
+        return 'Giriş sunucusu geçici olarak yanıt veremiyor. Daha sonra tekrar dene.'
+    return f'Giriş tamamlanamadı (HTTP {exc.status}). Yönetici giriş kayıtlarını kontrol etmeli.'
+
+
 def group_lobby():
+    # Local styling only: the individual and shared full-screen rooms are untouched.
+    st.markdown("""<style>
+    .stApp [data-testid="stTextInput"] [data-baseweb="input"],
+    .stApp [data-testid="stTextInput"] [data-baseweb="input"] > div,
+    .stApp [data-testid="stTextInput"] input {
+        background-color:#ffffff!important;color:#172541!important;
+        color-scheme:light!important;
+    }
+    .stApp [data-testid="stTextInput"] input {
+        -webkit-text-fill-color:#172541!important;caret-color:#172541!important;
+        font-size:16px!important;min-height:44px;
+    }
+    .stApp [data-testid="stTextInput"] input::placeholder {
+        color:#64748b!important;-webkit-text-fill-color:#64748b!important;opacity:1;
+    }
+    .stApp [data-testid="stTextInput"] input:-webkit-autofill {
+        -webkit-box-shadow:0 0 0 1000px #ffffff inset!important;
+        -webkit-text-fill-color:#172541!important;
+    }
+    .stApp [data-testid="stTextInput"] [data-baseweb="input"] button {
+        background:#ffffff!important;color:#53647e!important;
+    }
+    .stApp [data-testid="stTextInput"] [data-baseweb="input"] button svg {color:#53647e!important;}
+    .stApp [data-testid="stAlert"] [data-baseweb="notification"],
+    .stApp [data-testid="stAlert"] [data-testid="stAlertContainer"] {
+        background:#ffffff!important;color:#172541!important;
+        border:1px solid #dce5f1!important;border-radius:12px;
+    }
+    .stApp [data-testid="stAlert"] p {color:#172541!important;}
+    .stApp [data-testid="stAlert"]:has([data-testid="stAlertContentError"]),
+    .stApp [data-testid="stAlert"]:has([data-testid="stAlertContentError"]) [data-baseweb="notification"] {
+        background:#fff1f2!important;color:#9f1239!important;
+    }
+    .stApp [data-testid="stAlert"]:has([data-testid="stAlertContentError"]) p {color:#9f1239!important;}
+    </style>""",unsafe_allow_html=True)
     st.markdown('### Birlikte çalış')
     st.caption('Arkadaşlarınla aynı dünyada, kendi ritminde çalış.')
     if st.button('Odaklanma dünyalarına dön',key='group_back',icon=':material/arrow_back:'): go('Odaklanma odası')
@@ -391,8 +455,8 @@ def group_lobby():
     if not s.get('group_auth'):
         with st.form('group_login',clear_on_submit=True):
             st.markdown('**ÇAM Akademi hesabın**')
-            email=st.text_input('E-posta',max_chars=254)
-            password=st.text_input('Şifre',type='password')
+            email=st.text_input('E-posta',max_chars=254,placeholder='E-posta adresin')
+            password=st.text_input('Şifre',type='password',placeholder='ÇAM Akademi şifren')
             submitted=st.form_submit_button('Giriş yap',use_container_width=True,type='primary')
         if submitted:
             try:
@@ -400,7 +464,7 @@ def group_lobby():
                 group_set_auth(group_request('/auth/v1/token?grant_type=password',method='POST',body={'email':email.strip(),'password':password}))
                 st.rerun()
             except GroupHTTPError as exc:
-                st.error('Giriş başarısız. E-posta ve şifreni kontrol et.' if exc.status in (400,401,403) else str(exc))
+                st.error(group_login_error(exc))
             except GroupError as exc: st.error(str(exc))
         return
     if st.button('Hesaptan çık',key='group_logout'):
