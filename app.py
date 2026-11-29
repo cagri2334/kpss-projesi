@@ -451,31 +451,129 @@ elif s.page=='Memuriyet yolculuğum':
     if st.button('Sınav provası · Mini deneme'): go('Deneme sınavları')
     if st.button('Tercih ve atama süreci'): go('Kariyer ve atama merkezi')
     st.caption('İlerleme, oturum kayıtlarını gösterir; atanma olasılığı değildir.')
-elif s.page in ['Çalışma takibim','Odaklanma odası']:
-    room=s.page=='Odaklanma odası'
+elif s.page=='Odaklanma odası':
+    import html
+    import math
+    import streamlit.components.v1 as components
+    st.markdown("""<style>
+    .room-heading{display:flex;align-items:center;gap:10px;font:800 26px Manrope,Arial;letter-spacing:-.05em;color:#172541}
+    .room-clock{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;min-height:350px;padding:25px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;background:radial-gradient(ellipse at 50% 0%,#314e85,#101e39 80%);font-family:Manrope,Arial,sans-serif;text-align:center}
+    .room-clock.night{background:radial-gradient(ellipse at 60% 85%,#243c69,transparent 65%),linear-gradient(150deg,#101b36,#070d20)}
+    .room-clock.night:before{content:'';position:absolute;inset:0;z-index:-1;background-image:radial-gradient(circle at 12% 15%,#fff 1px,transparent 1.8px),radial-gradient(circle at 77% 33%,#a5c8ff 1px,transparent 1.8px),radial-gradient(circle at 45% 70%,#fff .7px,transparent 1.5px);background-size:93px 101px,157px 121px,73px 137px;opacity:.48}
+    .room-clock.day{background:linear-gradient(145deg,#dce9fa,#f8fbff);color:#172541;border:1px solid #dce5f1}
+    .room-clock.day .room-sub,.room-clock.day .room-status{color:#425a82}
+    .room-status{font-size:11px;font-weight:700;letter-spacing:.13em;color:#c5d5ff;text-transform:uppercase}
+    .room-sub{font-size:13px;color:#c5d5ff;max-width:95%;overflow-wrap:anywhere}
+    .room-dial{position:relative;width:min(246px,76vw);aspect-ratio:1;display:grid;place-items:center}
+    .room-dial svg{position:absolute;inset:0;width:100%;height:100%}
+    .room-time{font:800 clamp(30px,7vw,44px)/1 Manrope,Arial;letter-spacing:-.065em;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .room-time small{display:block;font:600 11px Manrope,Arial;letter-spacing:0;margin-top:9px;opacity:.75}
+    .room-summary{background:#eaf5f1;border:1px solid #cde5dc;border-radius:20px;padding:20px;color:#163e36;font-family:Manrope,Arial}
+    .room-summary strong{display:block;font-size:26px;letter-spacing:-.04em;margin:5px 0}
+    .st-key-room_controls button{min-height:48px;border-radius:14px}
+    .st-key-room_exit button{background:white;color:#172541;border:1px solid #dce5f1}
+    @media(max-width:650px){.room-clock{min-height:310px;padding:18px 10px}.room-heading{font-size:23px}}
+    </style>""",unsafe_allow_html=True)
+    if 'room_goal_minutes' not in s: s.room_goal_minutes=45
+    if 'room_last_session' not in s: s.room_last_session=None
+    st.markdown('<div class="room-heading">Odaklanma odası</div>',unsafe_allow_html=True)
+    back, tracking_btn=st.columns(2)
+    if back.button('Ana sayfa',icon=':material/arrow_back:',key='room_exit',use_container_width=True): go('Ana sayfa')
+    if tracking_btn.button('Çalışma takibim',icon=':material/monitoring:',key='room_track',use_container_width=True): go('Çalışma takibim')
+    theme=st.radio('Atmosfer',['Yıldızlı gece','Loş lacivert','Gün ışığı'],horizontal=True,key='room_theme',label_visibility='collapsed')
+    quiet=st.toggle('Sade odak modu',value=True,key='room_quiet_v20')
+    current=s.study_timer
+    if current is None:
+        with st.expander('Çalışma planı',expanded=True):
+            subject=st.selectbox('Ders',list(TOPICS),key='room_subject')
+            topic=st.selectbox('Konu',TOPICS[subject],key='room_topic_'+subject)
+            goal=st.select_slider('Hedef süre (dakika)',options=[15,25,30,45,60,90,120],value=s.room_goal_minutes,key='room_goal_widget')
+            s.room_goal_minutes=goal
+    else:
+        subject,topic=current['subject'],current['topic']
+        goal=current.get('goal_minutes',s.room_goal_minutes)
+    def room_start():
+        s.room_last_session=None
+        s.study_timer=dict(level=level,subject=subject,topic=topic,seconds=0.0,start=time.monotonic(),goal_minutes=goal,night_session=(datetime.now(TR).hour>=22 or datetime.now(TR).hour<6))
+    def room_pause():
+        t=s.study_timer
+        if t is not None:
+            if t['start'] is None: t['start']=time.monotonic()
+            else: t['seconds']=elapsed(t); t['start']=None
+    def room_finish():
+        t=s.study_timer
+        if t is None: return
+        seconds=elapsed(t)
+        if seconds>=1:
+            item=dict(level=t['level'],subject=t['subject'],topic=t['topic'],seconds=seconds,date=study_day(),night_session=t.get('night_session',False))
+            s.study_logs.append(item)
+            s.room_last_session=dict(item,goal_minutes=t.get('goal_minutes',goal))
+        s.study_timer=None
+    @st.fragment(run_every=1 if current else None)
+    def room_clock():
+        t=s.study_timer
+        sec=int(elapsed(t)) if t else 0
+        target=max(1,(t.get('goal_minutes',goal) if t else goal)*60)
+        ratio=min(1,sec/target)
+        label='Hedef tamamlandı' if t and sec>=target else ('Odaklanıyorsun' if t and t['start'] is not None else ('Duraklatıldı' if t else 'Başlamaya hazır'))
+        clock=f'{sec//3600:02d}:{sec//60%60:02d}:{sec%60:02d}'
+        scene={'Yıldızlı gece':'night','Loş lacivert':'dim','Gün ışığı':'day'}[theme]
+        ring='#3458d5' if scene=='day' else '#b8f2dc'
+        track='#b9cce6' if scene=='day' else '#3d537a'
+        info=html.escape((t['subject']+' / '+t['topic']) if t else (subject+' / '+topic))
+        st.markdown(f'''<div class="room-clock {scene}"><div class="room-status">{label}</div><div class="room-dial"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="108" fill="none" stroke="{track}" stroke-width="5"/><circle cx="120" cy="120" r="108" fill="none" stroke="{ring}" stroke-width="5" stroke-linecap="round" stroke-dasharray="{2*math.pi*108*ratio:.2f} {2*math.pi*108:.2f}" transform="rotate(-90 120 120)"/></svg><div class="room-time">{clock}<small>{target//60} dk. hedef · %{int(ratio*100)}</small></div></div><div class="room-sub">{info}</div></div>''',unsafe_allow_html=True)
+        with st.container(key='room_controls'):
+            if t is None:
+                if st.button('Çalışmayı başlat',icon=':material/play_arrow:',key='room_begin',use_container_width=True):
+                    room_start(); st.rerun()
+            else:
+                c1,c2=st.columns(2)
+                c1.button('Duraklat' if t['start'] is not None else 'Devam et',icon=':material/pause:' if t['start'] is not None else ':material/play_arrow:',key='room_pause',use_container_width=True,on_click=room_pause)
+                if c2.button('Bitir ve kaydet',icon=':material/check:',key='room_finish',use_container_width=True):
+                    room_finish(); st.rerun()
+    room_clock()
+    # Browser audio is separate from the periodically refreshed timer fragment.
+    components.html('<html lang="tr"><meta charset="utf-8"><style>body{margin:0;font:14px system-ui;color:#17243d} .panel{padding:16px;background:#eef1fb;border-radius:18px} select,button{font:inherit;padding:10px;border:1px solid #aab5d0;border-radius:9px;background:white;color:#17243d} button{cursor:pointer} label{display:block;margin:8px 0} input{width:65%;vertical-align:middle} #status{font-size:12px}</style><div class="panel"><strong>Ortam sesi</strong><label><select id="sound" aria-label="Ses seç"><option>Sessiz</option><option>Yağmur</option><option>Deniz</option><option>Şömine</option><option>Orman</option><option>Kütüphane</option><option>Lo-fi</option><option>Beyaz gürültü</option></select></label><button id="play">▶ Oynat</button> <button id="stop">■ Durdur</button><label>Ses <input id="vol" type="range" min="0" max="100" value="25"> <span id="pct">25%</span></label><div id="status" role="status">Hazır · Sesler tarayıcıda üretilir.</div></div><script>\nlet ctx,master,nodes=[],playing=false, generation=0;const $=id=>document.getElementById(id);function stop(){generation++;nodes.forEach(n=>{try{n.stop()}catch(e){}try{n.disconnect()}catch(e){}});nodes=[];if(master)master.disconnect();playing=false;$(\'status\').textContent=\'Durduruldu\';}function osc(freq,type,gain,dest){let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=freq;g.gain.value=gain;o.connect(g);g.connect(dest);o.start();nodes.push(o,g);return o;}async function play(){stop();if($(\'sound\').value===\'Sessiz\'){$(\'status\').textContent=\'Sessiz mod\';return;}const token=generation;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();if(token!==generation)return;master=ctx.createGain();master.gain.value=Number($(\'vol\').value)/100*.5;master.connect(ctx.destination);let name=$(\'sound\').value;let b=ctx.createBuffer(1,ctx.sampleRate*12,ctx.sampleRate),d=b.getChannelData(0),last=0;for(let i=0;i<d.length;i++){let w=Math.random()*2-1;last=.96*last+.04*w;let t=i/ctx.sampleRate;d[i]=name===\'Beyaz gürültü\'?w:name===\'Şömine\'?last*.7+(Math.random()<.001?w*.8:0):name===\'Deniz\'?last*(.6+.4*Math.sin(t*Math.PI/3))*3:name===\'Yağmur\'?w*.35+last*2:last*2;}let src=ctx.createBufferSource();src.buffer=b;src.loop=true;let f=ctx.createBiquadFilter();f.type=\'lowpass\';f.frequency.value={\'Yağmur\':5500,\'Deniz\':650,\'Şömine\':1800,\'Orman\':1200,\'Kütüphane\':350,\'Lo-fi\':450,\'Beyaz gürültü\':18000}[name];src.connect(f);let g=ctx.createGain();g.gain.value=name===\'Lo-fi\'?.08:.65;f.connect(g);g.connect(master);src.start();nodes.push(src,f,g);if(name===\'Lo-fi\'){[130.81,164.81,196,246.94].forEach((hz,i)=>osc(hz,\'sine\',.055,master));}if(name===\'Orman\'){let o=osc(1800,\'sine\',.012,master);let l=ctx.createOscillator(),a=ctx.createGain();l.frequency.value=.7;a.gain.value=220;l.connect(a);a.connect(o.frequency);l.start();nodes.push(l,a);}playing=true;$(\'status\').textContent=name+\' · Oynatılıyor (sentetik ses)\';}catch(e){stop();$(\'status\').textContent=\'Ses açılamadı. Tekrar deneyin.\';}}$(\'play\').onclick=play;$(\'stop\').onclick=stop;$(\'sound\').onchange=()=>{if(playing)play()};$(\'vol\').oninput=()=>{$(\'pct\').textContent=$(\'vol\').value+\'%\';if(master)master.gain.value=Number($(\'vol\').value)/100*.5};window.addEventListener(\'pagehide\',stop);\n</script></html>',height=224,scrolling=False)
+    last=s.room_last_session
+    if last and (last['level']!=level or last['date']!=study_day()): last=None
+    logs=[x for x in s.study_logs if x['level']==level]
+    today=study_day(); monday=today-timedelta(days=today.weekday())
+    week=[x for x in logs if monday<=x['date']<=today]
+    today_total=sum(x['seconds'] for x in logs if x['date']==today)
+    if last and last['level']==level and s.study_timer is None:
+        reached=last['seconds']>=last['goal_minutes']*60
+        daily_reached=today_total>=profile_coach['minutes']*60
+        message='Günlük hedefini tamamladın.' if daily_reached else ('Oturum hedefini tamamladın.' if reached else 'Bugün kendine zaman ayırdın. Her dakika değerli.')
+        st.markdown(f'<div class="room-summary">Aslan · Oturum tamamlandı<strong>{int(last["seconds"])//60} dk. {int(last["seconds"])%60} sn.</strong>{message}</div>',unsafe_allow_html=True)
+    if not quiet or (last and s.study_timer is None):
+        c1,c2=st.columns(2)
+        c1.metric('Bugün',duration(today_total)); c2.metric('Bu hafta',duration(sum(x['seconds'] for x in week)))
+        daily_goal=max(1,profile_coach['minutes']*60)
+        st.progress(min(1,today_total/daily_goal),text=f'Günlük hedef · {profile_coach["minutes"]} dk.')
+        by_subject={name:sum(x['seconds'] for x in week if x['subject']==name) for name in TOPICS}
+        if any(by_subject.values()): st.caption('Bu hafta en çok çalıştığın ders: '+max(by_subject,key=by_subject.get))
+        # Only days with at least one minute of recorded study count toward a streak.
+        by_day={}
+        for x in logs: by_day[x['date']]=by_day.get(x['date'],0)+x['seconds']
+        active={day for day,secs in by_day.items() if secs>=60}
+        d=today if today in active else today-timedelta(days=1)
+        streak=0
+        while d in active: streak+=1; d-=timedelta(days=1)
+        with st.expander('Çalışma serim ve başarılarım',expanded=not quiet):
+            st.metric('Günlük seri',f'{streak} gün')
+            total=sum(x['seconds'] for x in logs)
+            best=0; run=0; prev=None
+            for day in sorted(active):
+                run=run+1 if prev is not None and day-prev==timedelta(days=1) else 1
+                best=max(best,run); prev=day
+            badges=[('İlk 60 dakika',total>=3600),('7 gün üst üste',best>=7),('10 saat matematik',sum(x['seconds'] for x in logs if x['subject']=='Matematik')>=36000),('İlk gece seansı',any(x.get('night_session',False) and x['seconds']>=60 for x in logs))]
+            for name,earned in badges: st.write(('✓ ' if earned else '○ ')+name)
+            st.caption('Seri için günde en az 1 dakika; gece seansı için 22.00–06.00 arasında başlayan en az 1 dakikalık çalışma gerekir.')
+            days=[monday+timedelta(days=i) for i in range(7)]
+            st.bar_chart(pd.DataFrame({'Gün':[d.strftime('%d.%m') for d in days],'Dakika':[round(by_day.get(d,0)/60,2) for d in days]}),x='Gün',y='Dakika',color=accent)
+    if not quiet: st.caption('Kayıtlar mevcut tarayıcı oturumunda tutulur. Sesler sentetiktir; gerçek ortam kayıtları değildir.')
+elif s.page=='Çalışma takibim':
     st.title(s.page)
-    if room:
-        st.caption('Dersini seç, kronometreni başlat ve çalışmaya odaklan.')
-        if st.button('Ana sayfaya dön',key='room_home'): go('Ana sayfa')
-        if st.button('Çalışma takibine dön',key='room_tracking'): go('Çalışma takibim')
-        quiet=st.checkbox('Grafikleri gizle',key='room_quiet',value=True)
-        night=st.toggle('Yıldızlı gece atmosferi',key='room_night',value=False)
-        if night:
-            st.markdown("""<style>
-.stApp {background:radial-gradient(ellipse at 50% 10%,#23365d,#080f21 75%) !important;color-scheme:dark}
-.stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label,.cam-wordmark,.cam-header small {color:#e5edff!important}
-.cam-header,.st-key-cam_topbar {border-color:#405276!important}
-.st-key-cam_topbar button {color:#e5edff!important}
-[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stForm"] {background:#17243d!important;border-color:#405276!important}
-.stApp button p {color:inherit!important}
-[data-testid="stMetricValue"] {color:#e5edff!important}
-[data-baseweb="select"] > div {background:#17243d!important;border-color:#52658a!important}
-[data-baseweb="select"] span,[data-baseweb="select"] input {color:#e5edff!important}
-[class*="st-key-nav"] button {background:#192842!important;color:#e5edff!important;border-color:#405276!important}
-[data-testid="stMetric"],[data-testid="stExpander"] {background:#17243d!important;border-color:#405276!important}
-.study-clock {background:radial-gradient(circle at 12% 20%,white 1px,transparent 2px),radial-gradient(circle at 77% 33%,#dbeafe 1px,transparent 2px),radial-gradient(circle at 45% 70%,#a5b4fc 1px,transparent 2px),linear-gradient(145deg,#15284b,#070d1c)!important;background-size:79px 83px,113px 97px,151px 121px,100% 100%!important;box-shadow:0 0 35px #8295ef22}
-</style>""",unsafe_allow_html=True)
-
     timer=s.study_timer
     if timer is None:
         subject=st.selectbox('Ders',list(TOPICS),key='study_subject')
@@ -506,43 +604,38 @@ elif s.page in ['Çalışma takibim','Odaklanma odası']:
                 s.study_timer=None
                 st.rerun()
     clock()
-    if room:
-        import streamlit.components.v1 as components
-        components.html('<html lang="tr"><meta charset="utf-8"><style>body{margin:0;font:14px system-ui;color:#17243d} .panel{padding:16px;background:#eef1fb;border-radius:18px} select,button{font:inherit;padding:10px;border:1px solid #aab5d0;border-radius:9px;background:white;color:#17243d} button{cursor:pointer} label{display:block;margin:12px 0} input{width:65%;vertical-align:middle} #status{font-size:12px}</style><div class="panel"><strong>🎧 Odaklanma sesleri</strong><label><select id="sound" aria-label="Ses seç"><option>Yağmur</option><option>Deniz</option><option>Şömine</option><option>Orman</option><option>Kütüphane</option><option>Lo-fi</option><option>Beyaz gürültü</option></select></label><button id="play">▶ Oynat</button> <button id="stop">■ Durdur</button><label>Ses <input id="vol" type="range" min="0" max="100" value="25"> <span id="pct">25%</span></label><div id="status" role="status">Hazır · Sesler tarayıcıda üretilir.</div></div><script>\nlet ctx,master,nodes=[],playing=false;const $=id=>document.getElementById(id);function stop(){nodes.forEach(n=>{try{n.stop()}catch(e){}try{n.disconnect()}catch(e){}});nodes=[];if(master)master.disconnect();playing=false;$(\'status\').textContent=\'Durduruldu\';}function osc(freq,type,gain,dest){let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=freq;g.gain.value=gain;o.connect(g);g.connect(dest);o.start();nodes.push(o,g);return o;}async function play(){stop();try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();master=ctx.createGain();master.gain.value=Number($(\'vol\').value)/100*.5;master.connect(ctx.destination);let name=$(\'sound\').value;let b=ctx.createBuffer(1,ctx.sampleRate*12,ctx.sampleRate),d=b.getChannelData(0),last=0;for(let i=0;i<d.length;i++){let w=Math.random()*2-1;last=.96*last+.04*w;let t=i/ctx.sampleRate;d[i]=name===\'Beyaz gürültü\'?w:name===\'Şömine\'?last*.7+(Math.random()<.001?w*.8:0):name===\'Deniz\'?last*(.6+.4*Math.sin(t*Math.PI/3))*3:name===\'Yağmur\'?w*.35+last*2:last*2;}let src=ctx.createBufferSource();src.buffer=b;src.loop=true;let f=ctx.createBiquadFilter();f.type=\'lowpass\';f.frequency.value={\'Yağmur\':5500,\'Deniz\':650,\'Şömine\':1800,\'Orman\':1200,\'Kütüphane\':350,\'Lo-fi\':450,\'Beyaz gürültü\':18000}[name];src.connect(f);let g=ctx.createGain();g.gain.value=name===\'Lo-fi\'?.08:.65;f.connect(g);g.connect(master);src.start();nodes.push(src,f,g);if(name===\'Lo-fi\'){[130.81,164.81,196,246.94].forEach((hz,i)=>osc(hz,\'sine\',.055,master));}if(name===\'Orman\'){let o=osc(1800,\'sine\',.012,master);let l=ctx.createOscillator(),a=ctx.createGain();l.frequency.value=.7;a.gain.value=220;l.connect(a);a.connect(o.frequency);l.start();nodes.push(l,a);}playing=true;$(\'status\').textContent=name+\' · Oynatılıyor (sentetik ses)\';}catch(e){stop();$(\'status\').textContent=\'Ses açılamadı. Tekrar deneyin.\';}}$(\'play\').onclick=play;$(\'stop\').onclick=stop;$(\'sound\').onchange=()=>{if(playing)play()};$(\'vol\').oninput=()=>{$(\'pct\').textContent=$(\'vol\').value+\'%\';if(master)master.gain.value=Number($(\'vol\').value)/100*.5};window.addEventListener(\'pagehide\',stop);\n</script></html>',height=245,scrolling=False)
-    if room and quiet: st.caption('Grafikleri görmek için Çalışma takibine dön veya kutunun işaretini kaldır.')
-    if not (room and quiet):
-        logs=[x for x in s.study_logs if x['level']==level]
-        today=study_day(); monday=today-timedelta(days=today.weekday())
-        week=[x for x in logs if monday<=x['date']<=today]
-        a,b=st.columns(2)
-        a.metric('Bugün',duration(today_seconds()))
-        b.metric('Bu hafta',duration(sum(x['seconds'] for x in week)))
-        target=profile_coach['minutes']*60
-        st.progress(min(1.0,today_seconds()/target),text=f'Günlük hedef: {profile_coach["minutes"]} dakika')
-        st.subheader('Haftalık çalışma grafiği')
-        days=[monday+timedelta(days=i) for i in range(7)]
-        frame=pd.DataFrame({'Gün':[d.strftime('%d.%m') for d in days],'Dakika':[round(sum(x['seconds'] for x in week if x['date']==d)/60,2) for d in days]})
-        st.bar_chart(frame,x='Gün',y='Dakika',color=accent)
-        st.subheader('Derslere göre çalışma süresi')
-        if week:
-            frame=pd.DataFrame({'Ders':list(TOPICS),'Dakika':[round(sum(x['seconds'] for x in week if x['subject']==name)/60,2) for name in TOPICS]})
-            st.bar_chart(frame,x='Ders',y='Dakika',color=accent)
-        else: st.info('Grafikler ilk çalışma kaydından sonra dolacak.')
-        with st.expander('Çalışma geçmişim'):
-            for item in reversed(logs):
-                st.write(f"{item['date']:%d.%m.%Y} · {item['subject']} · {item['topic']} · {int(item['seconds'])//60} dk. {int(item['seconds'])%60} sn.")
-            if not logs: st.caption('Henüz çalışma kaydı yok.')
-        st.caption('Süreler bitirip kaydettiğinde grafiklere eklenir. Kayıt tarihi bitiş günüdür. Kronometre diğer sayfalarda da süre sayar; oturum kapanırsa kayıtlar kaybolabilir.')
-        st.subheader('Soru ve konu istatistikleri')
-        answers=[v for k,v in s.answers.items() if k.startswith(level+'|')]
-        correct=sum(v[0] for v in answers)
-        a,b=st.columns(2); a.metric('Doğru',correct); b.metric('Yanlış',len(answers)-correct)
-        st.metric('Tamamlanan konu',sum(v for k,v in s.done.items() if k.startswith(level+'|')))
-        if answers: st.progress(correct/len(answers),text=f'Başarı: %{round(100*correct/len(answers))}')
-        st.caption('Veriler yalnızca mevcut oturumda tutulur.')
-if s.page!='Ana sayfa':
+    logs=[x for x in s.study_logs if x['level']==level]
+    today=study_day(); monday=today-timedelta(days=today.weekday())
+    week=[x for x in logs if monday<=x['date']<=today]
+    a,b=st.columns(2)
+    a.metric('Bugün',duration(today_seconds()))
+    b.metric('Bu hafta',duration(sum(x['seconds'] for x in week)))
+    target=profile_coach['minutes']*60
+    st.progress(min(1.0,today_seconds()/target),text=f'Günlük hedef: {profile_coach["minutes"]} dakika')
+    st.subheader('Haftalık çalışma grafiği')
+    days=[monday+timedelta(days=i) for i in range(7)]
+    frame=pd.DataFrame({'Gün':[d.strftime('%d.%m') for d in days],'Dakika':[round(sum(x['seconds'] for x in week if x['date']==d)/60,2) for d in days]})
+    st.bar_chart(frame,x='Gün',y='Dakika',color=accent)
+    st.subheader('Derslere göre çalışma süresi')
+    if week:
+        frame=pd.DataFrame({'Ders':list(TOPICS),'Dakika':[round(sum(x['seconds'] for x in week if x['subject']==name)/60,2) for name in TOPICS]})
+        st.bar_chart(frame,x='Ders',y='Dakika',color=accent)
+    else: st.info('Grafikler ilk çalışma kaydından sonra dolacak.')
+    with st.expander('Çalışma geçmişim'):
+        for item in reversed(logs):
+            st.write(f"{item['date']:%d.%m.%Y} · {item['subject']} · {item['topic']} · {int(item['seconds'])//60} dk. {int(item['seconds'])%60} sn.")
+        if not logs: st.caption('Henüz çalışma kaydı yok.')
+    st.caption('Süreler bitirip kaydettiğinde grafiklere eklenir. Kayıt tarihi bitiş günüdür. Kronometre diğer sayfalarda da süre sayar; oturum kapanırsa kayıtlar kaybolabilir.')
+    st.subheader('Soru ve konu istatistikleri')
+    answers=[v for k,v in s.answers.items() if k.startswith(level+'|')]
+    correct=sum(v[0] for v in answers)
+    a,b=st.columns(2); a.metric('Doğru',correct); b.metric('Yanlış',len(answers)-correct)
+    st.metric('Tamamlanan konu',sum(v for k,v in s.done.items() if k.startswith(level+'|')))
+    if answers: st.progress(correct/len(answers),text=f'Başarı: %{round(100*correct/len(answers))}')
+    st.caption('Veriler yalnızca mevcut oturumda tutulur.')
+if s.page not in ['Ana sayfa','Odaklanma odası']:
     st.divider()
-    st.caption('ÇAM Akademi · V0.19 · Ar-Ge sürümü · Veriler oturumluk')
+    st.caption('ÇAM Akademi · V0.20 · Ar-Ge sürümü · Veriler oturumluk')
 
 # Aslan ve canlı koçluk: bağımsız demo bileşenleri.
 st.markdown("""<style>
@@ -558,7 +651,7 @@ if 'premium_demo' not in s: s.premium_demo=False
 if 'support_open' not in s: s.support_open=False
 if 'aslan_open' not in s: s.aslan_open=False
 if 'support_requests' not in s: s.support_requests=[]
-if s.page!='Ana sayfa':
+if s.page not in ['Ana sayfa','Odaklanma odası']:
     with st.container(key='aslan_float'):
         st.markdown('<svg width="76" height="76" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Aslan maskotu"><circle cx="50" cy="50" r="47" fill="#fff5df"/><path d="M50 7 Q65 2 72 18 Q94 16 91 38 Q105 52 88 65 Q90 86 68 85 Q50 103 32 85 Q10 86 12 65 Q-5 52 9 38 Q6 16 28 18 Q35 2 50 7" fill="#b97627"/><circle cx="28" cy="32" r="12" fill="#efb65d"/><circle cx="72" cy="32" r="12" fill="#efb65d"/><ellipse cx="50" cy="53" rx="30" ry="32" fill="#f6c878"/><ellipse cx="50" cy="65" rx="20" ry="14" fill="#fff1cf"/><circle cx="38" cy="48" r="4" fill="#17243d"/><circle cx="62" cy="48" r="4" fill="#17243d"/><path d="M44 59 Q50 55 56 59 L50 65Z" fill="#17243d"/><path d="M50 65 Q44 73 39 68 M50 65 Q56 73 61 68" fill="none" stroke="#17243d" stroke-width="2" stroke-linecap="round"/><path d="M30 81 Q50 90 70 81 L65 93 L35 93Z" fill="#5264df"/></svg>',unsafe_allow_html=True)
         if st.button('Aslan’a sor',key='aslan_toggle',use_container_width=True):
@@ -609,10 +702,12 @@ def support_dialog():
     if st.button('Kapat',key='support_close'):
         s.support_open=False; st.rerun()
 
-if s.page!='Ana sayfa':
+if s.page not in ['Ana sayfa','Odaklanma odası']:
     if st.button('Canlı destek · Premium',key='live_support',use_container_width=True):
         s.support_open=True; s.aslan_open=False; st.rerun()
 active_page = s.page if s.page in [page for _,_,page in nav] else ('Profil' if s.page in ['Kurucu paneli','Bildirimler'] else 'Akıllı koç' if s.page=='Bilgi DNA’m' else 'Kariyer ve atama merkezi' if s.page=='Memuriyet yolculuğum' else 'Dersler')
+if s.page=='Odaklanma odası' and s.get('room_quiet_v20',True):
+    st.markdown('<style>.st-key-cam_bottomnav,.st-key-cam_topbar{display:none!important}.block-container{padding-bottom:24px!important}</style>',unsafe_allow_html=True)
 with st.container(key='cam_bottomnav'):
     for i,(col,(icon,label,page)) in enumerate(zip(st.columns(5,gap='small'),nav)):
         with col:
