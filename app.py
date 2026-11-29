@@ -183,6 +183,14 @@ FOCUS_WORLDS = {
     'oxford': ('Oxford kütüphanesi', 'Kütüphane', 'off', 'brown'),
     'alps': ('Alplerde bir gece', 'Doğa', 'piano', 'off'),
 }
+# V026.2: room-specific clock colors; the original space palette is unchanged.
+FOCUS_CLOCK_PALETTES = {
+    # digits, progress, track, ticks, glow, status, target, topic, subtitle
+    'space': ('#ffffff', '#c4e5ff', '#97b3d6', '#9bb4d2', '#9fd2ff45', '#aac1dd', '#adbed5', '#e0ebfb', '#a9bcd9'),
+    'tokyo': ('#f1e5ff', '#d9b7ff', '#a48acb', '#b29bd5', '#b693ff45', '#d4c1ed', '#d1bfeb', '#eee3ff', '#d1bfeb'),
+    'oxford': ('#fff0cf', '#edc17d', '#c19d67', '#cbb084', '#e7b66c45', '#e7c58f', '#dec6a0', '#fff0d5', '#e2c89e'),
+    'alps': ('#e4f9f7', '#b3e9df', '#8bbdb9', '#a0cbc8', '#a4f0df45', '#bce0dc', '#b9d7d6', '#e3f8f4', '#b9d7d6'),
+}
 # V026.1: image files are stored separately from the Python source.
 from pathlib import Path
 from base64 import b64encode
@@ -200,8 +208,10 @@ if s.page=='Yıldızlı gece odası':
     # Original procedural space illustration is embedded; no image upload or external service required.
     world_name, _, default_music, default_env = FOCUS_WORLDS[s.focus_world]
     space_bg=FOCUS_BACKGROUNDS[s.focus_world]
+    clock_digits, clock_progress, clock_track, clock_ticks, clock_glow, clock_status, clock_target, clock_topic, clock_subtitle = FOCUS_CLOCK_PALETTES[s.focus_world]
+    clock_colors = f""".stApp{{--clock-digits:{clock_digits};--clock-glow:{clock_glow};--clock-status:{clock_status};--clock-target:{clock_target};--clock-topic:{clock_topic};--clock-subtitle:{clock_subtitle};}}"""
     room_scrim = '' if s.focus_world=='space' else 'linear-gradient(0deg,rgba(3,7,15,.36),rgba(3,7,15,.18)), ' 
-    st.markdown('''<style>
+    st.markdown('''<style>'''+clock_colors+'''
     .stApp{background-color:#040811!important;background-image:'''+room_scrim+'''url("data:image/jpeg;base64,'''+space_bg+'''")!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important;color:#eef4ff!important;color-scheme:dark}
     [data-testid="stHeader"],.st-key-cam_topbar,.st-key-cam_bottomnav,[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"]{display:none!important}
     .block-container{max-width:none!important;width:100%!important;padding:clamp(12px,2.6vh,30px) clamp(16px,4vw,64px) 16px!important;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
@@ -224,9 +234,9 @@ if s.page=='Yıldızlı gece odası':
     .stApp .st-key-space_start button p,.stApp .st-key-space_pause button p{color:#101e31!important}
     .space-brand{font:600 12px Manrope,Arial;letter-spacing:.23em;text-transform:uppercase;color:#aebed8;padding:12px 0}
     .space-dial{position:relative;display:grid;place-items:center;margin:0 auto;width:min(500px,74vw,49dvh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#050c19e8 0%,#081323bb 52%,#08132333 75%,transparent 76%)}
-    .space-dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 13px #9fd2ff45)}
-    .space-readout{position:relative;text-align:center;color:#fff;line-height:1.1}.space-time{font:500 clamp(30px,min(7vw,9dvh),82px)/1.1 Manrope,Arial;letter-spacing:-.045em;font-variant-numeric:tabular-nums;text-shadow:0 2px 18px #000}.space-state{color:#aac1dd;font:600 11px Manrope,Arial;letter-spacing:.18em;text-transform:uppercase;margin-bottom:10px}.space-target{font:500 14px Manrope,Arial;color:#adbed5;margin-top:10px}
-    .space-topic{text-align:center;color:#e0ebfb;font:600 14px Manrope,Arial;margin:8px auto 0;overflow-wrap:anywhere}.space-subtitle{color:#a9bcd9;text-align:center;font:400 11px Manrope,Arial;letter-spacing:.12em;text-transform:uppercase;margin:0 auto 10px}
+    .space-dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 13px var(--clock-glow))}
+    .space-readout{position:relative;text-align:center;color:#fff;line-height:1.1}.space-time{color:var(--clock-digits);font:500 clamp(30px,min(7vw,9dvh),82px)/1.1 Manrope,Arial;letter-spacing:-.045em;font-variant-numeric:tabular-nums;text-shadow:0 2px 18px #000}.space-state{color:var(--clock-status);font:600 11px Manrope,Arial;letter-spacing:.18em;text-transform:uppercase;margin-bottom:10px}.space-target{font:500 14px Manrope,Arial;color:var(--clock-target);margin-top:10px}
+    .space-topic{text-align:center;color:var(--clock-topic);font:600 14px Manrope,Arial;margin:8px auto 0;overflow-wrap:anywhere}.space-subtitle{color:var(--clock-subtitle);text-align:center;font:400 11px Manrope,Arial;letter-spacing:.12em;text-transform:uppercase;margin:0 auto 10px}
     .space-footer{text-align:center;color:#a9bad2;font:400 11px Manrope,Arial;letter-spacing:.04em;padding:4px 0}.space-complete{text-align:center;font:500 14px Manrope,Arial;color:#c9e7f7;padding:10px}
     .st-key-space_controls [data-testid="stHorizontalBlock"]{justify-content:center;flex-wrap:nowrap!important;gap:10px}.st-key-space_controls [data-testid="stColumn"]{min-width:0!important;flex:1 1 0!important}
     @media(max-width:650px){.block-container{padding:14px 16px 22px!important;justify-content:flex-start}.space-dial{width:min(83vw,46dvh,390px)}.space-brand{font-size:10px;letter-spacing:.12em}.space-time{font-size:clamp(29px,8vw,46px)}}
@@ -286,7 +296,7 @@ if s.page=='Yıldızlı gece odası':
         ratio=min(1,sec/max(1,goal*60)); arc=ratio*2*3.141592653589793*142
         state='Oturum kaydedildi' if done else ('Duraklatıldı' if timer and timer['start'] is None else 'Hedef tamamlandı' if timer and ratio>=1 else 'Odaklanıyorsun' if timer else 'Hazır olduğunda başla')
         display=f'{sec//3600:02d}:{sec//60%60:02d}:{sec%60:02d}'
-        st.markdown(f'''<div class="space-subtitle">Odaklanma odası</div><div class="space-dial"><svg viewBox="0 0 320 320" aria-hidden="true"><circle cx="160" cy="160" r="142" stroke="#97b3d6" stroke-opacity=".28" stroke-width="1.5" fill="none"/><circle cx="160" cy="160" r="155" stroke="#9bb4d2" stroke-opacity=".14" stroke-dasharray="1 7" fill="none"/><circle cx="160" cy="160" r="142" stroke="#c4e5ff" stroke-width="3" fill="none" stroke-dasharray="{arc:.2f} 893" stroke-linecap="round" transform="rotate(-90 160 160)"/></svg><div class="space-readout"><div class="space-state">{state}</div><div class="space-time">{display}</div><div class="space-target">{goal} dakika hedef</div></div></div><div class="space-topic">{html.escape(subject)} · {html.escape(topic)}</div>''',unsafe_allow_html=True)
+        st.markdown(f'''<div class="space-subtitle">Odaklanma odası</div><div class="space-dial"><svg viewBox="0 0 320 320" aria-hidden="true"><circle cx="160" cy="160" r="142" stroke="{clock_track}" stroke-opacity=".28" stroke-width="1.5" fill="none"/><circle cx="160" cy="160" r="155" stroke="{clock_ticks}" stroke-opacity=".14" stroke-dasharray="1 7" fill="none"/><circle cx="160" cy="160" r="142" stroke="{clock_progress}" stroke-width="3" fill="none" stroke-dasharray="{arc:.2f} 893" stroke-linecap="round" transform="rotate(-90 160 160)"/></svg><div class="space-readout"><div class="space-state">{state}</div><div class="space-time">{display}</div><div class="space-target">{goal} dakika hedef</div></div></div><div class="space-topic">{html.escape(subject)} · {html.escape(topic)}</div>''',unsafe_allow_html=True)
         with st.container(key='space_controls'):
             if timer:
                 a,b=st.columns(2)
