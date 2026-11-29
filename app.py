@@ -200,6 +200,42 @@ FOCUS_BACKGROUNDS = {
     world: b64encode((FOCUS_ASSETS_DIR / f'{world}.jpg').read_bytes()).decode('ascii')
     for world in FOCUS_WORLDS
 }
+
+# V027: decorative, locally generated SVG motion. No extra assets or dependencies.
+def focus_motion_svg(world):
+    import random
+    r = random.Random(2701)
+    def fmt(x): return f"{x:.2f}"
+    p=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">']
+    def glow(x,y,rx,ry,color,opacity,period,idx):
+        p.append(f'<defs><radialGradient id="g{idx}"><stop stop-color="{color}" stop-opacity=".9"/><stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient></defs><ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="url(#g{idx})" opacity="{opacity}"><animate attributeName="opacity" values="{opacity};{opacity*0.64:.3f};{opacity*1.12:.3f};{opacity}" dur="{period}s" repeatCount="indefinite"/></ellipse>')
+    if world=='space':
+        for i in range(85):
+            x,y=r.uniform(0,1600),r.uniform(0,900)
+            if y>650 and x>850:continue
+            o=r.uniform(.12,.48); rad=r.uniform(.55,1.5)
+            p.append(f'<circle cx="{fmt(x)}" cy="{fmt(y)}" r="{fmt(rad)}" fill="#d8eaff" opacity="{fmt(o)}"><animate attributeName="opacity" values="{fmt(o)};{fmt(o*.25)};{fmt(o)}" dur="{fmt(r.uniform(6,15))}s" begin="-{fmt(r.uniform(0,10))}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;{fmt(r.uniform(3,12))} {fmt(r.uniform(-5,5))};0 0" dur="{fmt(r.uniform(38,68))}s" repeatCount="indefinite"/></circle>')
+        glow(1160,660,350,120,'#558eff',.09,24,0)
+    if world=='tokyo':
+        p.append('<defs><clipPath id="glass"><path d="M292 0H422V670H292ZM444 0H1185V670H444ZM1215 0H1490V540L1390 575H1215Z"/></clipPath><linearGradient id="drop" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#bcdfff" stop-opacity="0"/><stop offset=".72" stop-color="#bcdfff" stop-opacity=".65"/><stop offset="1" stop-color="#e3efff" stop-opacity=".9"/></linearGradient></defs><g clip-path="url(#glass)">')
+        for i in range(125):
+            x,y=r.uniform(292,1490),r.uniform(-120,670); l=r.uniform(9,34); o=r.uniform(.12,.33); dur=r.uniform(2.8,7.5)
+            p.append(f'<path d="M{fmt(x)} {fmt(y)} l{fmt(r.uniform(-.5,.5))} {fmt(l)}" stroke="url(#drop)" stroke-width="{fmt(r.uniform(.55,1.5))}" stroke-linecap="round" opacity="{fmt(o)}"><animateTransform attributeName="transform" type="translate" from="0 -65" to="0 105" dur="{fmt(dur)}s" begin="-{fmt(r.uniform(0,8))}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;{fmt(o)};{fmt(o)};0" keyTimes="0;.15;.78;1" dur="{fmt(dur)}s" begin="0s" repeatCount="indefinite"/></path>')
+        p.append('</g>')
+    if world=='oxford':
+        for i,(x,y,rx,ry) in enumerate([(46,570,125,90),(230,595,100,70),(360,618,74,55),(1170,620,85,65),(1370,603,110,75),(1480,560,90,100),(119,235,80,170),(1460,220,90,150)]):
+            glow(x,y,rx,ry,'#ffbf71',r.uniform(.055,.11),r.uniform(7,13),i)
+    if world=='alps':
+        p.append('<defs><clipPath id="glass"><path d="M232 272L350 230V650H232ZM376 220L522 166V650H376ZM550 128H1072V650H550ZM1100 128H1310V610L1220 650H1100Z"/></clipPath></defs><g clip-path="url(#glass)">')
+        for i in range(100):
+            x,y=r.uniform(232,1310),r.uniform(80,650); o=r.uniform(.15,.48); dur=r.uniform(7,16); delay=r.uniform(0,18)
+            p.append(f'<circle cx="{fmt(x)}" cy="{fmt(y)}" r="{fmt(r.uniform(.7,2.1))}" fill="#e1edfa" opacity="{fmt(o)}"><animateTransform attributeName="transform" type="translate" values="0 -65;{fmt(r.uniform(-12,15))} 25;{fmt(r.uniform(-22,30))} 130" dur="{fmt(dur)}s" begin="-{fmt(delay)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;{fmt(o)};{fmt(o)};0" keyTimes="0;.16;.8;1" dur="{fmt(dur)}s" begin="-{fmt(delay)}s" repeatCount="indefinite"/></circle>')
+        p.append('</g>')
+        glow(1450,585,100,125,'#ff9e45',.20,3.8,1)
+        glow(1470,700,170,85,'#ffb15e',.12,5.1,2)
+    p.append('</svg>')
+    return ''.join(p)
+
 if s.get('focus_world') not in FOCUS_WORLDS: s.focus_world='space'
 
 if s.page=='Yıldızlı gece odası':
@@ -210,8 +246,17 @@ if s.page=='Yıldızlı gece odası':
     space_bg=FOCUS_BACKGROUNDS[s.focus_world]
     clock_digits, clock_progress, clock_track, clock_ticks, clock_glow, clock_status, clock_target, clock_topic, clock_subtitle = FOCUS_CLOCK_PALETTES[s.focus_world]
     clock_colors = f""".stApp{{--clock-digits:{clock_digits};--clock-glow:{clock_glow};--clock-status:{clock_status};--clock-target:{clock_target};--clock-topic:{clock_topic};--clock-subtitle:{clock_subtitle};}}"""
+    motion_bg = b64encode(focus_motion_svg(s.focus_world).encode('utf-8')).decode('ascii')
+    motion_css = """
+    .stApp{isolation:isolate}
+    .stApp::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:url('data:image/svg+xml;base64,"""+motion_bg+"""');background-position:center;background-size:cover;background-repeat:no-repeat}
+    .stApp:has(#cam-motion-off:checked)::before{display:none}
+    .cam-motion-toggle{display:inline-flex;align-items:center;gap:7px;font:500 11px Manrope,Arial;letter-spacing:0;text-transform:none;color:#b9c9df!important;cursor:pointer;white-space:nowrap}
+    .cam-motion-toggle input{accent-color:#b8d5ee;width:13px;height:13px;cursor:pointer;margin:0}
+    @media(prefers-reduced-motion:reduce){.stApp::before{display:none!important}.cam-motion-toggle{display:none!important}}
+    """
     room_scrim = '' if s.focus_world=='space' else 'linear-gradient(0deg,rgba(3,7,15,.36),rgba(3,7,15,.18)), ' 
-    st.markdown('''<style>'''+clock_colors+'''
+    st.markdown('''<style>'''+clock_colors+motion_css+'''
     .stApp{background-color:#040811!important;background-image:'''+room_scrim+'''url("data:image/jpeg;base64,'''+space_bg+'''")!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important;color:#eef4ff!important;color-scheme:dark}
     [data-testid="stHeader"],.st-key-cam_topbar,.st-key-cam_bottomnav,[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"]{display:none!important}
     .block-container{max-width:none!important;width:100%!important;padding:clamp(12px,2.6vh,30px) clamp(16px,4vw,64px) 16px!important;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
@@ -256,7 +301,7 @@ if s.page=='Yıldızlı gece odası':
         s.page='Odaklanma odası'; s.space_done=False
     with st.container(key="space_top"):
         brand, leave=st.columns([5,1])
-        with brand: st.markdown(f'<div class="space-brand">ÇAM Akademi / {html.escape(world_name)}</div>',unsafe_allow_html=True)
+        with brand: st.markdown(f'<div class="space-brand">ÇAM Akademi / {html.escape(world_name)}</div><label class="cam-motion-toggle"><input id="cam-motion-off" type="checkbox"> Hareketi kapat</label>',unsafe_allow_html=True)
         with leave: st.button('Odadan çık',icon=':material/arrow_back:',key='space_exit',use_container_width=True,on_click=space_exit)
     t=s.study_timer
     with st.container(key='space_setup'):
