@@ -92,6 +92,54 @@ st.markdown("""<style>
 .st-key-cam_bottomnav button [data-testid="stIconMaterial"]{font-size:22px}
 .st-key-cam_bottomnav button p{font-size:12px;line-height:1.25;text-align:center;white-space:normal}
 @media(max-width:650px){.home-goal{padding:17px;gap:8px;min-height:156px}.home-ring{width:88px;height:88px}.goal-caption{font-size:11px}.home-metrics{gap:7px}.home-metrics>div{padding:12px 4px;min-height:75px}.home-metrics span{font-size:10px}.st-key-home_cards button{min-height:98px;padding:13px;gap:9px}.st-key-home_cards button p{font-size:13px}.st-key-home_cards [data-testid="stHorizontalBlock"]{gap:8px!important}.st-key-cam_bottomnav button p{font-size:10px!important}.st-key-cam_topbar .cam-wordmark{font-size:25px}.st-key-cam_bottomnav{padding-inline:6px}.st-key-cam_topbar [data-testid="stColumn"]:not(:first-child){flex-basis:36px!important;width:36px!important}}
+
+/* V030: mobile layout, scoped to the normal application shell. */
+@media (max-width: 768px) {
+  .stApp { --cam-cloud-clearance: 66px; }
+  .stApp:has(.st-key-cam_bottomnav) .block-container {
+    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    padding-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing:border-box; min-width:0;
+  }
+  .st-key-cam_bottomnav {
+    bottom:calc(var(--cam-cloud-clearance) + env(safe-area-inset-bottom, 0px));
+    width:calc(100% - 16px); max-width:520px; padding:5px 5px!important;
+    border:1px solid #dce5f1; border-radius:17px; background:#f4f7fb;
+    box-sizing:border-box;
+  }
+  .st-key-cam_bottomnav [data-testid="stHorizontalBlock"] {gap:2px!important; flex-wrap:nowrap!important;}
+  .st-key-cam_bottomnav [data-testid="stColumn"] {width:0!important; min-width:0!important; flex:1 1 0!important;}
+  .st-key-cam_bottomnav button {min-height:57px; width:100%; padding:4px 1px!important; gap:3px!important; flex-direction:column!important; align-items:center!important; justify-content:center!important;}
+  .st-key-cam_bottomnav button > div {min-width:0; max-width:100%; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:3px!important;}
+  .st-key-cam_bottomnav button [data-testid="stIconMaterial"] {font-size:22px!important; line-height:1!important; flex-shrink:0;}
+  .st-key-cam_bottomnav button p {font-size:11px!important; line-height:1.15!important; white-space:nowrap!important; margin:0!important; text-align:center!important;}
+  .stApp .st-key-aslan_float {position:static!important; width:100%!important; margin:10px 0;}
+  .stApp .st-key-aslan_float svg {width:38px;height:38px;margin:0 auto;}
+  .st-key-cam_topbar .cam-wordmark {font-size:clamp(20px,6vw,27px);}
+  .st-key-cam_topbar [data-testid="stHorizontalBlock"] {gap:4px!important;}
+  .st-key-home_cards [data-testid="stColumn"] {min-width:0!important;}
+  .st-key-home_cards button {min-height:98px; padding:12px 9px!important;}
+  .st-key-home_cards button p {overflow-wrap:anywhere;}
+  /* Light form controls even when the device uses dark mode. */
+  .stApp:not(:has(.st-key-space_top)) [data-baseweb="input"],
+  .stApp:not(:has(.st-key-space_top)) [data-baseweb="input"] > div,
+  .stApp:not(:has(.st-key-space_top)) [data-baseweb="textarea"],
+  .stApp:not(:has(.st-key-space_top)) input:not([type="checkbox"]):not([type="radio"]),
+  .stApp:not(:has(.st-key-space_top)) textarea {background:#fff!important;color:#172541!important;caret-color:#172541!important;-webkit-text-fill-color:#172541!important;}
+  .stApp:not(:has(.st-key-space_top)) [data-baseweb="input"] button {background:#fff!important;color:#53647e!important;}
+  .stApp:not(:has(.st-key-space_top)) input::placeholder,
+  .stApp:not(:has(.st-key-space_top)) textarea::placeholder {color:#64748b!important;-webkit-text-fill-color:#64748b!important;opacity:1;}
+  .stApp:not(:has(.st-key-space_top)) input:-webkit-autofill {box-shadow:0 0 0 1000px #fff inset!important;-webkit-text-fill-color:#172541!important;}
+  .stApp input:not([type="checkbox"]):not([type="radio"]),.stApp textarea {font-size:16px!important;}
+  .stApp [data-testid="stForm"] {padding:14px!important; min-width:0;}
+  .stApp:not(:has(.st-key-space_top)) [data-testid="stAlert"] [data-baseweb="notification"] {background:#f0f5ff!important;color:#172541!important;}
+  .stApp:not(:has(.st-key-space_top)) [data-testid="stAlert"] p {color:#172541!important;overflow-wrap:anywhere;}
+  .st-key-focus_worlds [data-testid="stHorizontalBlock"] {flex-wrap:wrap!important;gap:10px!important;}
+  .st-key-focus_worlds [data-testid="stColumn"] {min-width: min(100%, 260px)!important; flex:1 1 260px!important;}
+  .st-key-focus_worlds button {min-height:175px!important;}
+}
+@media(max-width:360px){.st-key-cam_bottomnav button p{font-size:10px!important}.st-key-cam_bottomnav button [data-testid="stIconMaterial"]{font-size:20px!important}}
 </style>""",unsafe_allow_html=True)
 TOPICS={
 'Türkçe':['Sözcükte anlam','Cümlede anlam','Paragraf','Ses bilgisi','Sözcük türleri','Cümlenin ögeleri','Yazım kuralları','Noktalama','Sözel mantık'],
@@ -567,6 +615,31 @@ if s.page=='Yıldızlı gece odası':
     .space-footer{text-align:center;color:#a9bad2;font:400 11px Manrope,Arial;letter-spacing:.04em;padding:4px 0}.space-complete{text-align:center;font:500 14px Manrope,Arial;color:#c9e7f7;padding:10px}
     .st-key-space_controls [data-testid="stHorizontalBlock"]{justify-content:center;flex-wrap:nowrap!important;gap:10px}.st-key-space_controls [data-testid="stColumn"]{min-width:0!important;flex:1 1 0!important}
     @media(max-width:650px){.block-container{padding:14px 16px 22px!important;justify-content:flex-start}.space-dial{width:min(83vw,46dvh,390px)}.space-brand{font-size:10px;letter-spacing:.12em}.space-time{font-size:clamp(29px,8vw,46px)}}
+
+    /* V030: portrait-safe room layout. Keep the background, timer and audio logic. */
+    @media(max-width:768px){
+      .stApp{background-attachment:scroll!important;}
+      .stApp .block-container{padding: max(12px,env(safe-area-inset-top,0px)) 14px calc(80px + env(safe-area-inset-bottom,0px))!important;min-height:100vh;min-height:100dvh;justify-content:flex-start;}
+      .st-key-space_top [data-testid="stHorizontalBlock"]{gap:8px!important;}
+      .st-key-space_top [data-testid="stColumn"]:first-child{min-width:0!important;flex:1 1 0!important;}
+      .st-key-space_top [data-testid="stColumn"]:last-child{flex:0 0 112px!important;width:112px!important;}
+      .st-key-space_exit button{padding:5px!important;min-height:44px!important;}
+      .st-key-space_exit button p{font-size:12px!important;white-space:nowrap;}
+      .space-brand{font-size:10px;letter-spacing:.08em;overflow-wrap:anywhere;}
+      .space-dial{width:min(84vw,42dvh,340px);}
+      .space-time{font-size:clamp(28px,9vw,49px);}
+      .space-state{font-size:9px;letter-spacing:.1em;margin-bottom:6px;}
+      .space-target{font-size:12px;margin-top:6px;}
+      .space-topic{font-size:13px;}
+      .st-key-space_controls [data-testid="stHorizontalBlock"]{gap:6px!important;}
+      .st-key-space_controls button{padding:7px 4px!important;min-height:44px!important;}
+      .st-key-space_controls button p{font-size:12px!important;}
+      .st-key-space_setup,.st-key-space_audio{max-width:100%!important;}
+      .stApp [data-baseweb="select"]>div,.stApp [data-baseweb="input"]>div{background:#101a2bea!important;color:#eef4ff!important;}
+      .stApp [data-baseweb="select"] svg,.stApp [data-testid="stExpander"] svg{color:#dce7f8!important;}
+      .cam-group-chip{max-width:100%;overflow-wrap:anywhere;}
+      .cam-group-title{overflow-wrap:anywhere;}
+    }
     /* V024.1: hide controls without changing layout or the timer. */
     .st-key-space_top,.st-key-space_setup,.st-key-space_controls,.st-key-space_audio{transition:opacity .35s ease}
     html.cam-space-idle .st-key-space_top,html.cam-space-idle .st-key-space_setup,html.cam-space-idle .st-key-space_controls,html.cam-space-idle .st-key-space_audio{opacity:0!important;pointer-events:none!important}
