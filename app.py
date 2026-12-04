@@ -807,7 +807,7 @@ if s.page in ('ÇAM Premium','ÇAM Keşif','Premium Kitapları','Premium Denemel
       'analysis':'<rect x="38" y="12" width="104" height="75" rx="9" fill="#fff" stroke="#8eaebb" stroke-width="2"/><g fill="#a5c2cf"><rect x="52" y="54" width="14" height="23" rx="2"/><rect x="73" y="43" width="14" height="34" rx="2"/><rect x="94" y="30" width="14" height="47" rx="2"/></g><path d="M50 47l23-14 23 4 28-17" stroke="#254c64" stroke-width="3" fill="none"/>',
       'career':'<circle cx="90" cy="50" r="40" fill="#e6edf0" stroke="#8eaebb" stroke-width="2"/><circle cx="90" cy="50" r="29" fill="#fff" stroke="#b8cbd3"/><path d="M104 25 94 55 76 75 86 45z" fill="#254c64"/><circle cx="90" cy="50" r="4" fill="#d0a877"/>', 'discover':'<path d="M30 78 64 23 89 64 112 35 150 78Z" fill="#7699a5"/><path d="m51 44 13-21 14 23-14-8z" fill="#e6edf0"/><circle cx="132" cy="21" r="11" fill="#d2bd96"/>', 'focus':'<circle cx="90" cy="49" r="38" fill="#254c64" stroke="#8eaebb" stroke-width="2"/><path d="M99 21a28 28 0 1 0 20 43 29 29 0 0 1-20-43Z" fill="#d2bd96"/><circle cx="119" cy="27" r="3" fill="#fff"/>'}
     def pub_hero(title,desc,tag='ÇAM PREMIUM'):
-        st.markdown(f'<div class="pub-hero"><small>{pub_escape(tag)}</small><strong>{pub_escape(title)}</strong><span>{pub_escape(desc)}</span><div class="pub-edition">AR-GE / V042</div></div>',unsafe_allow_html=True)
+        st.markdown(f'<div class="pub-hero"><small>{pub_escape(tag)}</small><strong>{pub_escape(title)}</strong><span>{pub_escape(desc)}</span><div class="pub-edition">AR-GE / V042.1</div></div>',unsafe_allow_html=True)
     def pub_cover(title,sub,idx,colors):
         st.markdown(f'<div class="pub-cover" style="--a:{colors[0]};--b:{colors[1]}"><small>ÇAM PREMIUM / KPSS</small><div><b>{pub_escape(title)}</b><br><em>{pub_escape(sub)}</em></div><i>{idx:02}</i></div>',unsafe_allow_html=True)
     def pub_tile_grid(items):
@@ -1025,119 +1025,79 @@ if s.page in ('ÇAM Premium','ÇAM Keşif','Premium Kitapları','Premium Denemel
             else:pub_note(f'{month} {year} · Arşiv','Bu sayı için henüz içerik yayımlanmadı.')
             st.caption('Arşiv ve filtre çalışır. Otomatik aylık yayın, haber toplama ve editör onayı henüz bağlı değildir. Yeni sayı eklenene kadar mevcut kayıtlar korunur.')
         elif s.page=='ÇAM Otopilot':
-            # V042 — personal paper-style planner; records are separate from demo profiles.
-            st.markdown('''<style>
-            .pilot-brand{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #35445a;padding:6px 0 18px;color:#f1f3f7}.pilot-brand b{font:650 clamp(26px,5vw,42px)/1.1 Manrope,Arial;letter-spacing:-.05em}.pilot-brand small{color:#cbbda3;font-size:10px;letter-spacing:.17em;text-align:right}.pilot-brand span{color:#d4c6aa}
-            .st-key-pilot_paper{--ink:#243b50;--muted:#6c7a82;--line:#d6cbbb;background:linear-gradient(90deg,#e4d9c6 0,#f6f0e3 12px,#fffdf6 26px,#fffdf7 100%)!important;color-scheme:light!important;padding:clamp(16px,3vw,34px);border:1px solid #d5c9b4;border-radius:8px 19px 19px 8px;box-shadow:0 18px 45px #0005;position:relative;isolation:isolate}
-            .st-key-pilot_paper:before{content:'';position:absolute;top:0;bottom:0;left:16px;width:1px;background:#cf9a9570;z-index:-1}.pilot-date{font:600 11px Manrope,Arial;letter-spacing:.14em;color:#7e766a;text-transform:uppercase}.pilot-title{font:italic 600 clamp(29px,5vw,48px)/1.2 Georgia,serif;color:#263c50;letter-spacing:-.045em;margin:7px 0 5px}.pilot-sub{color:#6c7a82;font:13px Manrope,Arial;margin-bottom:10px}.pilot-rule{height:1px;background:#ded5c7;margin:8px 0}.pilot-target{font:600 12px Manrope,Arial;color:#66776b;display:flex;flex-wrap:wrap;gap:12px}.pilot-taskmeta{font:12px Manrope,Arial;color:#738079;margin:0 0 2px 32px}.pilot-taskmeta.done{color:#67826c}.pilot-ink{color:#36516b;font:italic 17px/1.5 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}.pilot-section{font:600 23px Georgia,serif;color:#2c4659;margin:12px 0 0}.pilot-summary{background:#142238;border:1px solid #3a4e63;border-radius:17px;padding:22px}.pilot-summary small{font-size:11px;letter-spacing:.13em;color:#d0c0a2}.pilot-summary h3{font-size:23px!important;margin:8px 0;color:#f0f4f9!important}.pilot-summary p{color:#b7c8da!important;font-size:13px;margin:0!important}.pilot-totalgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 8px}.pilot-totalgrid>div{background:#0d1a2b;border:1px solid #35485d;border-radius:11px;padding:12px;min-width:0}.pilot-totalgrid b{display:block;color:#e5d8bd;font:650 clamp(16px,3vw,27px)/1.3 Manrope,Arial;overflow-wrap:anywhere;letter-spacing:-.04em}.pilot-totalgrid span{display:block;color:#b7c8da;font-size:11px;margin-top:5px}
-            .st-key-pub_shell .st-key-pilot_paper [data-testid="stCheckbox"] label{padding:5px 0 3px;align-items:flex-start}.st-key-pub_shell .st-key-pilot_paper [data-testid="stCheckbox"] label p{font:500 clamp(16px,2.1vw,20px)/1.5 Georgia,serif!important;color:#294257!important;overflow-wrap:anywhere}.st-key-pilot_paper [data-testid="stCheckbox"] label:has(input:checked) p{text-decoration:line-through;text-decoration-color:#809886;color:#738579!important}.st-key-pilot_paper [data-testid="stCheckbox"] label>span{border-radius:3px!important}.st-key-pilot_paper [data-testid="stCheckbox"]{background:transparent;border-bottom:1px solid #e1d8c9;padding-bottom:4px}
-            .st-key-pub_shell .st-key-pilot_paper [data-testid="stExpander"],.st-key-pub_shell .st-key-pilot_paper [data-testid="stForm"]{background:#f7f2e8!important;border-color:#dfd5c4!important}.st-key-pub_shell .st-key-pilot_paper [data-testid="stExpander"] summary,.st-key-pub_shell .st-key-pilot_paper [data-testid="stCaptionContainer"] p,.st-key-pub_shell .st-key-pilot_paper label p{color:#536579!important}.st-key-pub_shell .st-key-pilot_paper [data-testid="stCheckbox"] label:has(input:checked) p{color:#738579!important}.st-key-pub_shell .st-key-pilot_paper [data-baseweb="input"],.st-key-pub_shell .st-key-pilot_paper [data-baseweb="select"]>div,.st-key-pub_shell .st-key-pilot_paper [data-baseweb="textarea"]{background:#fffdf8!important;border-color:#d6cbbb!important;color:#243b50!important}.st-key-pilot_paper input,.st-key-pilot_paper textarea,.st-key-pilot_paper [data-baseweb="select"] span{color:#243b50!important}.st-key-pub_shell .st-key-pilot_paper .stButton button,.st-key-pub_shell .st-key-pilot_paper .stFormSubmitButton button{background:#f5f0e6!important;color:#304a61!important;border:1px solid #d6cbbb!important;min-height:40px}.st-key-pub_shell .st-key-pilot_paper .stFormSubmitButton button[data-testid="stBaseButton-primary"]{background:#2d455a!important;color:white!important;border-color:#2d455a!important}.st-key-pilot_paper [data-testid="stProgressBar"]>div>div{background:#668b77!important}
-            @media(max-width:680px){.st-key-pilot_paper{padding:16px 13px 18px 23px}.pilot-totalgrid{gap:6px}.pilot-totalgrid>div{padding:9px 7px}.pilot-summary{padding:15px}.pilot-taskmeta{margin-left:26px}}
-            </style><div class="pilot-brand"><b>ÇAM <span>Otopilot</span></b><small>PREMIUM / ÇALIŞMA DEFTERİ</small></div>''',unsafe_allow_html=True)
+            # V042.1: a single ruled sheet, no dashboard or secondary panels.
             today=study_day()
-            selected=st.date_input('Defter tarihi',value=today,max_value=today,key='pilot_selected_day',format='DD.MM.YYYY')
-            daykey=(level,selected.isoformat())
-            plans=s.setdefault('pilot_daily_plans_v42',{})
-            is_today=selected==today
-            if daykey not in plans:
-                plans[daykey]={'tasks':[], 'next_id':0, 'minutes':60, 'questions':30, 'notes':'', 'extra':[], 'focus':focus}
-            plan=plans[daykey]
-            def pilot_add(title,mins,questions,route=None,subject=None):
-                plan['next_id']+=1
-                plan['tasks'].append({'id':plan['next_id'],'title':title,'minutes':int(mins),'questions':int(questions),'done':False,'route':route,'subject':subject})
-            def pilot_suggest(minutes,subject):
-                a,b,c=round(minutes*.35),round(minutes*.25),round(minutes*.25)
-                for title,mins,q,route in [(subject+' · Konu anlatımını oku',a,0,'Premium Kitapları'),('Bilgileri tekrar et',b,0,'Premium Kodlamaları'),('Soru çöz ve yanlışları incele',c,plan['questions'],'Soru bankası'),('Günün stratejisini değerlendir',minutes-a-b-c,0,'ÇAM Paralel')]:
-                    pilot_add(title,mins,q,route,subject)
-            if is_today and not plan.get('initialized'):
-                pilot_suggest(plan['minutes'],plan['focus']);plan['initialized']=True
-            # Use only real saved study durations and timestamped answers. Manual entries are additional.
-            auto_secs=sum(max(0,x['seconds']) for x in s.study_logs if x['level']==level and x['date']==selected)
-            auto_q=s.setdefault('pilot_answer_counts_v42',{}).get(daykey,0)
-            manual_q=sum(x['questions'] for x in plan['extra'])
-            manual_secs=sum(x['minutes']*60 for x in plan['extra'])
-            total_q=auto_q+manual_q; total_m=int(auto_secs+manual_secs)//60
-            tag=level+'_'+selected.isoformat()
+            tag=level+'_'+today.isoformat()
+            def pilot_daily_suggestions(day, topic_map, priority, available):
+                subjects=[name for name in topic_map if name not in ('Türkçe','Matematik','Güncel bilgiler')]
+                ordinal=day.toordinal()
+                rotation=subjects[ordinal%len(subjects)] if subjects else 'Tarih'
+                priority=priority if priority in topic_map else 'Türkçe'
+                # Use the existing basic study profile, with no AI or fake performance data.
+                topic=topic_map[priority][ordinal%len(topic_map[priority])]
+                other=rotation if rotation!=priority else 'Matematik'
+                other_topic=topic_map[other][(ordinal//2)%len(topic_map[other])]
+                available=max(15,min(180,int(available)))
+                questions=10 if available<45 else 20 if available<90 else 30
+                tasks=[f'{questions} paragraf sorusu çöz.',f'{priority} – {topic} konusunu çalış.']
+                if available>=30:tasks.append(f'{other} – {other_topic} konusunu tekrar et.')
+                if available>=45:tasks.append('Yanlış yaptığın soruları incele.')
+                if available>=75:tasks.insert(2,f'{questions} matematik sorusu çöz.')
+                if available>=120:tasks.append('Güncel bilgilerden kısa bir tekrar yap.')
+                return tasks
+            plans=s.setdefault('pilot_notebook_v421',{})
+            if tag not in plans:
+                suggestions=pilot_daily_suggestions(today,TOPICS,focus,profile_coach['minutes'])
+                plans[tag]={'next_id':len(suggestions),'tasks':[{'id':i+1,'title':text,'done':False} for i,text in enumerate(suggestions)]}
+            plan=plans[tag]
             months=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık']
             weekdays=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar']
-            date_label=f'{selected.day} {months[selected.month-1]} {selected.year} · {weekdays[selected.weekday()]}'
-            with st.container(key='pilot_paper'):
-                st.markdown(f'<div class="pilot-date">{pub_escape(date_label)}</div><div class="pilot-title">{ "Bugünün planı" if is_today else "Çalışma defterim"}</div><div class="pilot-sub">{pub_escape(level)} · Kendi hızında, kendi planın.</div><div class="pilot-target"><span>HEDEF: {plan["minutes"]} DK.</span><span>{plan["questions"]} SORU</span></div><div class="pilot-rule"></div>',unsafe_allow_html=True)
-                if not plan['tasks']:st.caption('Henüz bu güne görev yazılmadı.')
+            date_label=f'{today.day} {months[today.month-1]} {today.year}, {weekdays[today.weekday()]}'
+            lion='<svg width="76" height="76" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Aslan maskotu"><circle cx="50" cy="50" r="47" fill="#fff5df"/><path d="M50 7 Q65 2 72 18 Q94 16 91 38 Q105 52 88 65 Q90 86 68 85 Q50 103 32 85 Q10 86 12 65 Q-5 52 9 38 Q6 16 28 18 Q35 2 50 7" fill="#b97627"/><circle cx="28" cy="32" r="12" fill="#efb65d"/><circle cx="72" cy="32" r="12" fill="#efb65d"/><ellipse cx="50" cy="53" rx="30" ry="32" fill="#f6c878"/><ellipse cx="50" cy="65" rx="20" ry="14" fill="#fff1cf"/><circle cx="38" cy="48" r="4" fill="#17243d"/><circle cx="62" cy="48" r="4" fill="#17243d"/><path d="M44 59 Q50 55 56 59 L50 65Z" fill="#17243d"/><path d="M50 65 Q44 73 39 68 M50 65 Q56 73 61 68" fill="none" stroke="#17243d" stroke-width="2" stroke-linecap="round"/><path d="M30 81 Q50 90 70 81 L65 93 L35 93Z" fill="#5264df"/></svg>'
+            st.markdown('''<style>
+            .stApp:has(.st-key-pilot_notebook) .block-container{max-width:940px!important}
+            .st-key-pilot_notebook{background:#fffefa!important;color-scheme:light!important;--ink:#243b50;--muted:#7e8790;--line:#e5e9ed;position:relative;border:1px solid #deded6;border-radius:4px 12px 12px 4px;padding:clamp(20px,4vw,42px) clamp(15px,4vw,46px) 44px;min-height:610px;box-shadow:0 15px 40px #0003;isolation:isolate}
+            .st-key-pilot_notebook:before{content:'';position:absolute;left:12px;top:0;bottom:0;border-left:1px solid #e3b4b080;pointer-events:none;z-index:-1}
+            .pilot421-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:20px;border-bottom:1px solid #dce5e9;margin-bottom:5px}
+            .pilot421-date{font:italic 500 clamp(18px,3.1vw,26px)/1.4 Georgia,serif;color:#253d55;padding-top:12px;flex:1;min-width:0}
+            .pilot421-aslan{display:flex;align-items:center;gap:12px;max-width:340px;flex:1.15;justify-content:flex-end}
+            .pilot421-bubble{position:relative;background:#f1f4f6;border:1px solid #e1e6ea;border-radius:15px;padding:13px 15px;color:#34485b;font:500 13px/1.65 Manrope,Arial,sans-serif}
+            .pilot421-bubble:after{content:'';position:absolute;right:-6px;top:22px;width:10px;height:10px;background:#f1f4f6;border-right:1px solid #e1e6ea;border-top:1px solid #e1e6ea;transform:rotate(45deg)}
+            .pilot421-bubble b{display:block;font-size:11px;color:#7f6c4e;letter-spacing:.03em;margin-bottom:3px}.pilot421-aslan svg{width:54px;height:54px;flex:none}
+            .st-key-pilot_notebook [class*="st-key-pilot421_row_"]{border-bottom:1px solid #dce5e9;padding:3px 0;gap:0!important;min-height:48px}
+            .st-key-pilot_notebook [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;align-items:center!important;gap:8px!important}
+            .st-key-pilot_notebook [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]:first-child{flex:1 1 0!important;min-width:0!important;width:auto!important}
+            .st-key-pilot_notebook [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]:last-child{flex:0 0 36px!important;min-width:36px!important;width:36px!important}
+            .st-key-pub_shell .st-key-pilot_notebook [data-testid="stCheckbox"] label{align-items:flex-start!important;gap:9px;padding:5px 0!important}
+            .st-key-pub_shell .st-key-pilot_notebook [data-testid="stCheckbox"] label p{font:italic 500 clamp(16px,2.3vw,20px)/1.55 Georgia,serif!important;color:#243e56!important;overflow-wrap:anywhere;letter-spacing:0!important}
+            .st-key-pub_shell .st-key-pilot_notebook [data-testid="stCheckbox"] label:has(input:checked) p{text-decoration:line-through;text-decoration-color:#8d9d91;color:#849087!important}
+            .st-key-pilot_notebook [data-testid="stCheckbox"] label>span:first-child{border-radius:3px!important}
+            .st-key-pub_shell .st-key-pilot_notebook .stButton button,.st-key-pub_shell .st-key-pilot_notebook .stFormSubmitButton button{background:transparent!important;color:#7c8791!important;border:0!important;box-shadow:none!important;min-height:34px!important;padding:2px 6px!important;font-size:19px!important}
+            .st-key-pub_shell .st-key-pilot_notebook .stButton button:hover,.st-key-pub_shell .st-key-pilot_notebook .stFormSubmitButton button:hover{background:#eaf0f4!important;color:#243e56!important;transform:none!important}
+            .st-key-pub_shell .st-key-pilot_notebook [data-testid="stForm"]{background:transparent!important;border:0!important;padding:0!important;border-radius:0!important}
+            .st-key-pub_shell .st-key-pilot_notebook [data-baseweb="input"]{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#243e56!important}
+            .st-key-pub_shell .st-key-pilot_notebook input{color:#243e56!important;font:italic 500 18px Georgia,serif!important}.st-key-pub_shell .st-key-pilot_notebook input::placeholder{color:#8b939b!important;opacity:1}
+            .pilot421-empty{height:44px;border-bottom:1px solid #dce5e9}
+            @media(max-width:600px){.st-key-pilot_notebook{padding:20px 15px 28px 22px;min-height:560px}.st-key-pilot_notebook:before{left:8px}.pilot421-head{flex-direction:column;gap:12px;padding-bottom:16px}.pilot421-date{padding-top:0}.pilot421-aslan{align-self:flex-end;max-width:100%}.pilot421-aslan svg{width:45px;height:45px}.pilot421-bubble{font-size:12px;padding:10px 12px}}
+            </style>''',unsafe_allow_html=True)
+            with st.container(key='pilot_notebook'):
+                st.markdown(f'<div class="pilot421-head"><div class="pilot421-date">{date_label}</div><div class="pilot421-aslan"><div class="pilot421-bubble"><b>Aslan</b>Günaydın! Bugün senin için bunları planladım. İstersen ekleme çıkarma yapabiliriz.</div>{lion}</div></div>',unsafe_allow_html=True)
                 for task in plan['tasks']:
                     tid=f'{tag}_{task["id"]}'
-                    task['done']=st.checkbox(task['title'],value=task['done'],key='pilot_tick_'+tid)
-                    meta=f'{task["minutes"]} dk. hedef' + (f' · {task["questions"]} soru hedefi' if task['questions'] else '')
-                    st.markdown(f'<div class="pilot-taskmeta{" done" if task["done"] else ""}">{"Tamamlandı · " if task["done"] else ""}{pub_escape(meta)}</div>',unsafe_allow_html=True)
-                with st.expander('Çalışma bağlantıları',expanded=False):
-                    links=[task for task in plan['tasks'] if task['route'] and not task['done']]
-                    if not links:st.caption('Açık çalışma bağlantısı yok.')
-                    for task in links:
-                        if st.button(task['title']+' →',key='pilot_go_'+tag+'_'+str(task['id']),use_container_width=True):
-                            if task['route']=='Premium Kitapları':s.pub_book_subject=task['subject']
-                            go(task['route'])
-                completed=sum(bool(t['done']) for t in plan['tasks']); count=len(plan['tasks'])
-                st.progress(completed/count if count else 0,text=f'{completed}/{count} görev tamamlandı')
-                with st.expander('＋ Yeni görev yaz',expanded=False):
-                    with st.form('pilot_add_'+tag,clear_on_submit=True):
-                        title=st.text_input('Görev',placeholder='Örn. 20 paragraf sorusu çöz',max_chars=140)
-                        a,b=st.columns(2)
-                        mins=a.number_input('Hedef dakika',min_value=0,max_value=1440,value=25,step=5)
-                        questions=b.number_input('Hedef soru',min_value=0,max_value=2000,value=0,step=1)
-                        if st.form_submit_button('Deftere ekle',type='primary',use_container_width=True):
-                            if title.strip():pilot_add(title.strip(),mins,questions);plan['initialized']=True;st.rerun()
-                            else:st.warning('Önce bir görev yaz.')
-                with st.expander('Görevleri düzenle · Günlük hedef',expanded=False):
-                    with st.form('pilot_targets_'+tag):
-                        a,b=st.columns(2)
-                        target_m=a.number_input('Günlük dakika hedefi',min_value=5,max_value=1440,value=plan['minutes'],step=5)
-                        target_q=b.number_input('Günlük soru hedefi',min_value=0,max_value=2000,value=plan['questions'],step=5)
-                        chosen=st.selectbox('Öncelikli ders',list(TOPICS),index=list(TOPICS).index(plan['focus']) if plan['focus'] in TOPICS else 0)
-                        if st.form_submit_button('Hedeflerimi kaydet',use_container_width=True):
-                            plan.update(minutes=int(target_m),questions=int(target_q),focus=chosen);st.rerun()
-                    if not plan['tasks']:
-                        if st.button('Otopilot önerisi oluştur',key='pilot_suggest_'+tag,use_container_width=True):
-                            pilot_suggest(plan['minutes'],plan['focus']);plan['initialized']=True;st.rerun()
-                    else:
-                        task_ids={t['id']:t for t in plan['tasks']}
-                        chosen_id=st.selectbox('Düzenlenecek görev',list(task_ids),format_func=lambda i:task_ids[i]['title'],key='pilot_edit_pick_'+tag)
-                        t=task_ids[chosen_id]
-                        with st.form('pilot_edit_'+tag+'_'+str(chosen_id)):
-                            new_title=st.text_input('Görev metni',value=t['title'],max_chars=140)
-                            a,b=st.columns(2)
-                            new_min=a.number_input('Dakika hedefi',0,1440,t['minutes'],step=5)
-                            new_q=b.number_input('Soru hedefi',0,2000,t['questions'])
-                            a,b=st.columns(2)
-                            save=a.form_submit_button('Güncelle',use_container_width=True)
-                            remove=b.form_submit_button('Görevi sil',use_container_width=True)
-                            if save and new_title.strip():
-                                if new_title.strip()!=t['title']:t.update(route=None,subject=None)
-                                t.update(title=new_title.strip(),minutes=int(new_min),questions=int(new_q));st.rerun()
-                            elif remove:plan['tasks']=[row for row in plan['tasks'] if row['id']!=chosen_id];st.rerun()
-                            elif save:st.warning('Görev metni boş olamaz.')
-                st.markdown('<div class="pilot-section">Kendime not</div>',unsafe_allow_html=True)
-                if plan['notes']:st.markdown('<div class="pilot-ink">'+pub_escape(plan['notes'])+'</div>',unsafe_allow_html=True)
-                with st.form('pilot_note_'+tag):
-                    note=st.text_area('Kendime not',value=plan['notes'],placeholder='Bugün neyi öğrendim? Yarın neye dikkat edeceğim?',label_visibility='collapsed',max_chars=1500,height=90)
-                    if st.form_submit_button('Notu kaydet'):plan['notes']=note.strip();st.rerun()
-            st.markdown(f'''<div class="pilot-summary"><small>GÜN SONU / GERÇEK KAYITLAR</small><h3>{"Bugünkü çalışman" if is_today else "Günün çalışma özeti"}</h3><div class="pilot-totalgrid"><div><b>{completed}/{count}</b><span>Görev</span></div><div><b>{total_q}</b><span>Çözülen soru</span></div><div><b>{total_m//60} sa. {total_m%60} dk.</b><span>Çalışma süresi</span></div></div><p>Uygulama: {auto_q} soru · {duration(auto_secs)} &nbsp; / &nbsp; Ek kayıt: {manual_q} soru · {duration(manual_secs)}</p></div>''',unsafe_allow_html=True)
-            st.progress(min(1.0,total_m/max(1,plan['minutes'])),text=f'Süre hedefi · {total_m}/{plan["minutes"]} dk.')
-            if plan['questions']:st.progress(min(1.0,total_q/plan['questions']),text=f'Soru hedefi · {total_q}/{plan["questions"]}')
-            with st.expander('＋ Dışarıda yaptığım çalışmayı ekle',expanded=False):
-                st.caption('Yalnızca uygulamada zaten kaydedilmemiş ek soru ve süreleri gir. Göreve tik atmak tek başına süre veya soru eklemez.')
-                with st.form('pilot_log_'+tag,clear_on_submit=True):
-                    subject=st.selectbox('Ders',list(TOPICS))
-                    a,b,c=st.columns(3)
-                    hours=a.number_input('Saat',0,24,0); mins=b.number_input('Dakika',0,59,0); questions=c.number_input('Soru',0,2000,0)
-                    if st.form_submit_button('Çalışmayı kaydet',type='primary',use_container_width=True):
-                        if (hours*60+mins or questions) and hours*60+mins<=1440:
-                            plan['extra'].append({'subject':subject,'minutes':int(hours*60+mins),'questions':int(questions)});st.rerun()
-                        else:st.warning('Geçerli bir süre veya soru adedi gir.')
-                for i,entry in enumerate(plan['extra']):
-                    a,b=st.columns([4,1]);a.caption(f'{entry["subject"]} · {entry["questions"]} soru · {duration(entry["minutes"]*60)}')
-                    if b.button('Sil',key=f'pilot_del_log_{tag}_{i}'):plan['extra'].pop(i);st.rerun()
-            if st.button('Odaklanma odasında çalış',key='pilot_focus_room',use_container_width=True):go('Odaklanma odası')
-            st.caption('Ar-Ge · Defter ve kayıtlar bu oturumda saklanır. Öneri planı basit kurallarla oluşturulur; DNA veya Paralel verisi henüz otomatik bağlı değil. Önceki tarih bilgisi olmayan cevaplar, iframe içindeki simülasyonlar ve kaydedilmemiş kronometre süreleri otomatik soru/süre toplamına dahil değildir.')
+                    with st.container(key='pilot421_row_'+str(task['id'])):
+                        a,b=st.columns([12,1],gap='small')
+                        task['done']=a.checkbox(task['title'],value=task['done'],key='pilot421_tick_'+tid)
+                        if b.button('×',key='pilot421_remove_'+tid,help='Görevi sil',use_container_width=True):
+                            plan['tasks']=[t for t in plan['tasks'] if t['id']!=task['id']]
+                            st.rerun()
+                with st.form('pilot421_add_'+tag,clear_on_submit=True,border=False):
+                    a,b=st.columns([12,1],gap='small')
+                    title=a.text_input('Yeni görev',placeholder='Yeni görev yaz...',max_chars=140,label_visibility='collapsed')
+                    if b.form_submit_button('+',help='Görev ekle',use_container_width=True) and title.strip():
+                        plan['next_id']+=1
+                        plan['tasks'].append({'id':plan['next_id'],'title':title.strip(),'done':False})
+                        st.rerun()
+                st.markdown('<div class="pilot421-empty"></div>'*max(2,6-len(plan['tasks'])),unsafe_allow_html=True)
         elif s.page=='Premium Koçlar':
             pub_hero('Özel Eğitim Koçları','Örnek koçluk deneyimi · Kişisel çalışma planı.')
             p40_card('Kişisel değerlendirme','Örnek öğrenci: beşinci ay, matematikte süre yönetimi ve tarih tekrarına öncelik.','Haftalık hedef: üç kısa deneme ve düzenli konu tekrarı.','DEMO KOÇLUK')
@@ -1835,7 +1795,7 @@ elif s.page=='Çalışma takibim':
     st.caption('Veriler yalnızca mevcut oturumda tutulur.')
 if s.page not in ['Ana sayfa','Odaklanma odası','Birlikte çalış']:
     st.divider()
-    st.caption('ÇAM Akademi · V042 · Ar-Ge sürümü · Veriler oturumluk')
+    st.caption('ÇAM Akademi · V042.1 · Ar-Ge sürümü · Veriler oturumluk')
 
 # Aslan ve canlı koçluk: bağımsız demo bileşenleri.
 st.markdown("""<style>
