@@ -1025,7 +1025,7 @@ if s.page in ('ÇAM Premium','ÇAM Keşif','Premium Kitapları','Premium Denemel
             else:pub_note(f'{month} {year} · Arşiv','Bu sayı için henüz içerik yayımlanmadı.')
             st.caption('Arşiv ve filtre çalışır. Otomatik aylık yayın, haber toplama ve editör onayı henüz bağlı değildir. Yeni sayı eklenene kadar mevcut kayıtlar korunur.')
         elif s.page=='ÇAM Otopilot':
-            # V042.1: a single ruled sheet, no dashboard or secondary panels.
+            # V042.2: refined paper diary, optional unfinished-task carryover, understated actual study summary.
             today=study_day()
             tag=level+'_'+today.isoformat()
             def pilot_daily_suggestions(day, topic_map, priority, available):
@@ -1052,36 +1052,58 @@ if s.page in ('ÇAM Premium','ÇAM Keşif','Premium Kitapları','Premium Denemel
             plan=plans[tag]
             months=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık']
             weekdays=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar']
-            date_label=f'{today.day} {months[today.month-1]} {today.year}, {weekdays[today.weekday()]}'
+            date_label=f'{today.day} {months[today.month-1]} {today.year}'
+            weekday_label=weekdays[today.weekday()]
+            previous=plans.get(level+'_'+(today-timedelta(days=1)).isoformat(),{})
+            existing_titles={t['title'].strip().casefold() for t in plan['tasks']}
+            carry_tasks=list(dict.fromkeys(t['title'] for t in previous.get('tasks',[]) if not t['done'] and t['title'].strip().casefold() not in existing_titles))
             lion='<svg width="76" height="76" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Aslan maskotu"><circle cx="50" cy="50" r="47" fill="#fff5df"/><path d="M50 7 Q65 2 72 18 Q94 16 91 38 Q105 52 88 65 Q90 86 68 85 Q50 103 32 85 Q10 86 12 65 Q-5 52 9 38 Q6 16 28 18 Q35 2 50 7" fill="#b97627"/><circle cx="28" cy="32" r="12" fill="#efb65d"/><circle cx="72" cy="32" r="12" fill="#efb65d"/><ellipse cx="50" cy="53" rx="30" ry="32" fill="#f6c878"/><ellipse cx="50" cy="65" rx="20" ry="14" fill="#fff1cf"/><circle cx="38" cy="48" r="4" fill="#17243d"/><circle cx="62" cy="48" r="4" fill="#17243d"/><path d="M44 59 Q50 55 56 59 L50 65Z" fill="#17243d"/><path d="M50 65 Q44 73 39 68 M50 65 Q56 73 61 68" fill="none" stroke="#17243d" stroke-width="2" stroke-linecap="round"/><path d="M30 81 Q50 90 70 81 L65 93 L35 93Z" fill="#5264df"/></svg>'
             st.markdown('''<style>
-            .stApp:has(.st-key-pilot_notebook) .block-container{max-width:940px!important}
-            .st-key-pilot_notebook{background:#fffefa!important;color-scheme:light!important;--ink:#243b50;--muted:#7e8790;--line:#e5e9ed;position:relative;border:1px solid #deded6;border-radius:4px 12px 12px 4px;padding:clamp(20px,4vw,42px) clamp(15px,4vw,46px) 44px;min-height:610px;box-shadow:0 15px 40px #0003;isolation:isolate}
-            .st-key-pilot_notebook:before{content:'';position:absolute;left:12px;top:0;bottom:0;border-left:1px solid #e3b4b080;pointer-events:none;z-index:-1}
-            .pilot421-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:20px;border-bottom:1px solid #dce5e9;margin-bottom:5px}
-            .pilot421-date{font:italic 500 clamp(18px,3.1vw,26px)/1.4 Georgia,serif;color:#253d55;padding-top:12px;flex:1;min-width:0}
-            .pilot421-aslan{display:flex;align-items:center;gap:12px;max-width:340px;flex:1.15;justify-content:flex-end}
-            .pilot421-bubble{position:relative;background:#f1f4f6;border:1px solid #e1e6ea;border-radius:15px;padding:13px 15px;color:#34485b;font:500 13px/1.65 Manrope,Arial,sans-serif}
-            .pilot421-bubble:after{content:'';position:absolute;right:-6px;top:22px;width:10px;height:10px;background:#f1f4f6;border-right:1px solid #e1e6ea;border-top:1px solid #e1e6ea;transform:rotate(45deg)}
-            .pilot421-bubble b{display:block;font-size:11px;color:#7f6c4e;letter-spacing:.03em;margin-bottom:3px}.pilot421-aslan svg{width:54px;height:54px;flex:none}
-            .st-key-pilot_notebook [class*="st-key-pilot421_row_"]{border-bottom:1px solid #dce5e9;padding:3px 0;gap:0!important;min-height:48px}
-            .st-key-pilot_notebook [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;align-items:center!important;gap:8px!important}
+            .stApp:has(.st-key-pilot_notebook) .block-container{max-width:960px!important}
+            .st-key-pilot_notebook{background:linear-gradient(90deg,#ece6db 0,#f5f0e6 9px,#fdfbf6 26px,#fffdf9 60%,#fdfaf4 100%)!important;color-scheme:light!important;--ink:#25394b;--muted:#777b78;--line:#dedfd8;position:relative;border:1px solid #d5cbb9;border-radius:3px 11px 11px 3px;padding:clamp(24px,4.5vw,49px) clamp(22px,5vw,54px) 30px;min-height:585px;box-shadow:0 24px 60px #0004,4px 4px 0 -1px #d8cfc1,7px 7px 0 -2px #b9ac97;isolation:isolate}
+            .st-key-pilot_notebook:before{content:'';position:absolute;left:18px;top:0;bottom:0;border-left:1px solid #bd9a8980;pointer-events:none;z-index:-1}
+            .st-key-pilot_notebook [data-testid="stVerticalBlock"]{gap:7px}
+            .pilot421-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:23px;border-bottom:1px solid #cfc8b8;margin-bottom:9px}
+            .pilot421-date{font:400 clamp(23px,3.2vw,32px)/1.22 Georgia,serif;color:#25394b;padding-top:8px;flex:1;min-width:0;letter-spacing:-.8px}
+            .pilot421-date small{display:block;font:600 10px/1.5 Manrope,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#86765e;margin-bottom:10px}
+            .pilot421-date span{display:block;font:500 13px/1.6 Manrope,Arial,sans-serif;color:#737b7a;letter-spacing:0;margin-top:4px}
+            .pilot421-aslan{display:flex;align-items:center;gap:11px;max-width:325px;flex:1.15;justify-content:flex-end}
+            .pilot421-bubble{position:relative;background:#f4f1e9;border:1px solid #ddd5c6;border-radius:13px;padding:12px 15px;color:#394654;font:500 13px/1.65 Manrope,Arial,sans-serif}
+            .pilot421-bubble:after{content:'';position:absolute;right:-6px;top:22px;width:10px;height:10px;background:#f4f1e9;border-right:1px solid #ddd5c6;border-top:1px solid #ddd5c6;transform:rotate(45deg)}
+            .pilot421-bubble b{display:block;font-size:10px;color:#8b7450;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}.pilot421-aslan svg{width:52px;height:52px;flex:none}
+            .st-key-pilot_notebook [class*="st-key-pilot421_row_"]{border-bottom:1px solid #dedfd8;padding:5px 0;gap:0!important;min-height:49px}
+            .st-key-pilot_notebook [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;align-items:center!important;gap:9px!important}
             .st-key-pilot_notebook [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]:first-child{flex:1 1 0!important;min-width:0!important;width:auto!important}
-            .st-key-pilot_notebook [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]:last-child{flex:0 0 36px!important;min-width:36px!important;width:36px!important}
-            .st-key-pub_shell .st-key-pilot_notebook [data-testid="stCheckbox"] label{align-items:flex-start!important;gap:9px;padding:5px 0!important}
-            .st-key-pub_shell .st-key-pilot_notebook [data-testid="stCheckbox"] label p{font:italic 500 clamp(16px,2.3vw,20px)/1.55 Georgia,serif!important;color:#243e56!important;overflow-wrap:anywhere;letter-spacing:0!important}
-            .st-key-pub_shell .st-key-pilot_notebook [data-testid="stCheckbox"] label:has(input:checked) p{text-decoration:line-through;text-decoration-color:#8d9d91;color:#849087!important}
-            .st-key-pilot_notebook [data-testid="stCheckbox"] label>span:first-child{border-radius:3px!important}
-            .st-key-pub_shell .st-key-pilot_notebook .stButton button,.st-key-pub_shell .st-key-pilot_notebook .stFormSubmitButton button{background:transparent!important;color:#7c8791!important;border:0!important;box-shadow:none!important;min-height:34px!important;padding:2px 6px!important;font-size:19px!important}
-            .st-key-pub_shell .st-key-pilot_notebook .stButton button:hover,.st-key-pub_shell .st-key-pilot_notebook .stFormSubmitButton button:hover{background:#eaf0f4!important;color:#243e56!important;transform:none!important}
+            .st-key-pilot_notebook [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]:last-child{flex:0 0 35px!important;min-width:35px!important;width:35px!important}
+            .st-key-pub_shell .st-key-pilot_notebook [data-testid="stCheckbox"] label{align-items:flex-start!important;gap:12px;padding:6px 0!important}
+            .st-key-pub_shell .st-key-pilot_notebook [data-testid="stCheckbox"] label p{font:500 clamp(15px,2.2vw,18px)/1.55 Manrope,Arial,sans-serif!important;color:#25394b!important;overflow-wrap:anywhere;letter-spacing:.005em!important;transition:color .18s ease}
+            .st-key-pub_shell .st-key-pilot_notebook [data-testid="stCheckbox"] label:has(input:checked) p{text-decoration:line-through;text-decoration-color:#718b7a;color:#78867c!important}
+            .st-key-pilot_notebook [data-testid="stCheckbox"] label>span:first-child,.st-key-pilot_notebook [data-testid="stCheckbox"] label>div:first-child{border-radius:3px!important}
+            .st-key-pilot_notebook [data-testid="stCheckbox"] label:has(input:checked)>span:first-child,.st-key-pilot_notebook [data-testid="stCheckbox"] label:has(input:checked)>div:first-child{background:#547466!important;border-color:#547466!important}
+            .st-key-pub_shell .st-key-pilot_notebook .stButton button,.st-key-pub_shell .st-key-pilot_notebook .stFormSubmitButton button{background:transparent!important;color:#777e7c!important;border:0!important;box-shadow:none!important;min-height:35px!important;padding:3px 7px!important;font-size:19px!important;border-radius:6px!important}
+            .st-key-pub_shell .st-key-pilot_notebook .stButton button:hover,.st-key-pub_shell .st-key-pilot_notebook .stFormSubmitButton button:hover{background:#eee8dc!important;color:#25394b!important;transform:none!important}
+            .st-key-pub_shell .st-key-pilot_notebook .stButton button:focus-visible,.st-key-pub_shell .st-key-pilot_notebook .stFormSubmitButton button:focus-visible{outline:2px solid #8b7450!important;outline-offset:2px}
             .st-key-pub_shell .st-key-pilot_notebook [data-testid="stForm"]{background:transparent!important;border:0!important;padding:0!important;border-radius:0!important}
-            .st-key-pub_shell .st-key-pilot_notebook [data-baseweb="input"]{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#243e56!important}
-            .st-key-pub_shell .st-key-pilot_notebook input{color:#243e56!important;font:italic 500 18px Georgia,serif!important}.st-key-pub_shell .st-key-pilot_notebook input::placeholder{color:#8b939b!important;opacity:1}
-            .pilot421-empty{height:44px;border-bottom:1px solid #dce5e9}
-            @media(max-width:600px){.st-key-pilot_notebook{padding:20px 15px 28px 22px;min-height:560px}.st-key-pilot_notebook:before{left:8px}.pilot421-head{flex-direction:column;gap:12px;padding-bottom:16px}.pilot421-date{padding-top:0}.pilot421-aslan{align-self:flex-end;max-width:100%}.pilot421-aslan svg{width:45px;height:45px}.pilot421-bubble{font-size:12px;padding:10px 12px}}
+            .st-key-pub_shell .st-key-pilot_notebook [data-baseweb="input"]{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#25394b!important}
+            .st-key-pub_shell .st-key-pilot_notebook input{color:#25394b!important;font:500 16px Manrope,Arial,sans-serif!important}.st-key-pub_shell .st-key-pilot_notebook input::placeholder{color:#777d7a!important;opacity:1}
+            .pilot421-empty{height:43px;border-bottom:1px solid #dedfd8}
+            .st-key-pub_shell .st-key-pilot_notebook .st-key-pilot422_carry button{font-size:12px!important;text-align:left!important;width:auto!important;color:#78694e!important;padding:5px 0!important}
+            .st-key-pub_shell .st-key-pilot_notebook .st-key-pilot422_carry button p{font-size:12px!important;color:inherit!important}
+            .pilot422-foot{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;border-top:1px solid #cfc8b8;margin-top:18px;padding-top:13px;color:#6e7774;font:500 12px/1.6 Manrope,Arial,sans-serif;font-variant-numeric:tabular-nums}
+            .pilot422-foot strong{font-weight:700;color:#456657}.pilot422-foot small{font:inherit;color:#81745f}
+            @media(max-width:600px){.st-key-pilot_notebook{padding:22px 16px 24px 24px;min-height:515px}.st-key-pilot_notebook:before{left:10px}.pilot421-head{flex-direction:column;gap:14px;padding-bottom:17px}.pilot421-date{padding-top:0}.pilot421-aslan{align-self:flex-end;max-width:100%;flex:none}.pilot421-aslan svg{width:43px;height:43px}.pilot421-bubble{font-size:12px;padding:10px 12px}.pilot422-foot{font-size:11px;gap:4px 10px}}
+            @media(prefers-reduced-motion:reduce){.st-key-pilot_notebook *{transition:none!important}}
             </style>''',unsafe_allow_html=True)
             with st.container(key='pilot_notebook'):
-                st.markdown(f'<div class="pilot421-head"><div class="pilot421-date">{date_label}</div><div class="pilot421-aslan"><div class="pilot421-bubble"><b>Aslan</b>Günaydın! Bugün senin için bunları planladım. İstersen ekleme çıkarma yapabiliriz.</div>{lion}</div></div>',unsafe_allow_html=True)
+                st.markdown(f'<div class="pilot421-head"><div class="pilot421-date"><small>ÇAM / OTOPİLOT</small>{date_label}<span>{weekday_label}</span></div><div class="pilot421-aslan"><div class="pilot421-bubble"><b>Aslan</b>Günaydın! Bugün senin için bunları planladım. İstersen ekleme çıkarma yapabiliriz.</div>{lion}</div></div>',unsafe_allow_html=True)
+                if carry_tasks and not plan.get('carried_yesterday'):
+                    with st.container(key='pilot422_carry'):
+                        if st.button(f'↳ Dünden kalan {len(carry_tasks)} görevi ekle',key='pilot422_carry_'+tag):
+                            for pending in carry_tasks:
+                                plan['next_id']+=1
+                                plan['tasks'].append({'id':plan['next_id'],'title':pending,'done':False})
+                            plan['carried_yesterday']=True
+                            st.rerun()
                 for task in plan['tasks']:
                     tid=f'{tag}_{task["id"]}'
                     with st.container(key='pilot421_row_'+str(task['id'])):
@@ -1098,6 +1120,12 @@ if s.page in ('ÇAM Premium','ÇAM Keşif','Premium Kitapları','Premium Denemel
                         plan['tasks'].append({'id':plan['next_id'],'title':title.strip(),'done':False})
                         st.rerun()
                 st.markdown('<div class="pilot421-empty"></div>'*max(2,6-len(plan['tasks'])),unsafe_allow_html=True)
+                done_count=sum(bool(t['done']) for t in plan['tasks'])
+                total_count=len(plan['tasks'])
+                answered=s.get('pilot_answer_counts_v42',{}).get((level,today.isoformat()),0)
+                seconds=today_seconds()
+                completion='Bugünün planı tamamlandı ✓' if total_count and done_count==total_count else f'{done_count}/{total_count} görev tamamlandı'
+                st.markdown(f'<div class="pilot422-foot"><strong>{completion}</strong><span title="Bu oturumda uygulamada kaydedilen soru cevapları ve çalışma süreleri">{answered} soru · {duration(seconds)} <small>kaydedildi</small></span></div>',unsafe_allow_html=True)
         elif s.page=='Premium Koçlar':
             pub_hero('Özel Eğitim Koçları','Örnek koçluk deneyimi · Kişisel çalışma planı.')
             p40_card('Kişisel değerlendirme','Örnek öğrenci: beşinci ay, matematikte süre yönetimi ve tarih tekrarına öncelik.','Haftalık hedef: üç kısa deneme ve düzenli konu tekrarı.','DEMO KOÇLUK')
