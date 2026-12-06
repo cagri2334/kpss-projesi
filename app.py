@@ -288,7 +288,7 @@ def cam41_switch(active):
     with st.container(key='cam41_switch'):
         a,b=st.columns(2,gap='small')
         with a:
-            if st.button('Akademi',key='cam41_tab_academy',type='primary' if active=='academy' else 'secondary',use_container_width=True) and active!='academy':go('Ana sayfa')
+            if st.button('Standart',key='cam41_tab_academy',type='primary' if active=='academy' else 'secondary',use_container_width=True) and active!='academy':go('Ana sayfa')
         with b:
             if st.button('Premium',key='cam41_tab_premium',type='primary' if active=='premium' else 'secondary',use_container_width=True) and active!='premium':go('ÇAM Premium')
 
@@ -960,7 +960,7 @@ if s.page in ('ÇAM Premium','ÇAM Keşif','Premium Kitapları','Premium Denemel
     pub_icons['kaos']='<g stroke="#8eb4b6" stroke-width="2" fill="none"><path d="M90 9 141 31 148 68 90 92 32 68 39 31Z"/><path d="M90 9v83M39 31l109 37M141 31 32 68"/></g><g fill="#d2bd96"><circle cx="90" cy="9" r="6"/><circle cx="90" cy="50" r="11"/><circle cx="148" cy="68" r="6"/></g><g fill="#8eb4b6"><circle cx="39" cy="31" r="6"/><circle cx="90" cy="92" r="6"/><circle cx="141" cy="31" r="6"/><circle cx="32" cy="68" r="6"/></g>'
     pub_icons['hazine']='<path d="M47 19H133L145 78H35Z" fill="#203c51" stroke="#9ab5c3" stroke-width="2"/><path d="M61 38 90 19 119 38 90 70Z" fill="#d2bd96"/><path d="M61 38h58M90 19v51M61 38l29 32 29-32" stroke="#fff" stroke-opacity=".6" fill="none"/><path d="M42 79h96" stroke="#8eb4b6" stroke-width="4"/>'
     def pub_hero(title,desc,tag='ÇAM PREMIUM'):
-        st.markdown(f'<div class="pub-hero"><small>{pub_escape(tag)}</small><strong>{pub_escape(title)}</strong><span>{pub_escape(desc)}</span><div class="pub-edition">AR-GE / V046</div></div>',unsafe_allow_html=True)
+        st.markdown(f'<div class="pub-hero"><small>{pub_escape(tag)}</small><strong>{pub_escape(title)}</strong><span>{pub_escape(desc)}</span><div class="pub-edition">AR-GE / V046.1</div></div>',unsafe_allow_html=True)
     def pub_cover(title,sub,idx,colors):
         st.markdown(f'<div class="pub-cover" style="--a:{colors[0]};--b:{colors[1]}"><small>ÇAM PREMIUM / KPSS</small><div><b>{pub_escape(title)}</b><br><em>{pub_escape(sub)}</em></div><i>{idx:02}</i></div>',unsafe_allow_html=True)
     def pub_tile_grid(items):
@@ -1634,7 +1634,7 @@ elif s.page=='Genel arama':
                 rows.append(('Kitap',title,subject+f' · Sayfa {idx+1}','Kitap · '+subject,subject))
         for subject,titles in CAM45_NOTE_INDEX.items():
             for title in titles[:None if s.cam41_member else 1]:rows.append(('Yayın',title,subject+' · Premium notları','Premium Notları',subject))
-        for title,route in CAM45_FEATURES: rows.append(('Özellik',title,'Premium' if route in CAM41_PREMIUM_ROUTES else 'Akademi',route,''))
+        for title,route in CAM45_FEATURES: rows.append(('Özellik',title,'Premium' if route in CAM41_PREMIUM_ROUTES else 'Standart',route,''))
         for note_key,notes in s.notes.items():
             if not isinstance(note_key,tuple) or len(note_key)!=3:continue
             lev,subject,topic=note_key
@@ -1703,7 +1703,7 @@ elif s.page=='Profil':
         name=p.get('name') or 'Öğrenci'
         initials=''.join(x[0].upper() for x in name.split()[:2])
         avatar=f'<img class="cam45-avatar" alt="Profil fotoğrafı" src="data:image/png;base64,{p["photo"]}">' if p.get('photo') else '<div class="cam45-avatar">'+cam45_html.escape(initials)+'</div>'
-        st.markdown('<div class="cam45-profile">'+avatar+'<div><strong>'+cam45_html.escape(name)+'</strong><small>'+cam45_html.escape(level+' · '+(p.get('job') or 'KPSS hazırlığı'))+'</small><span class="cam45-pill">'+('Premium aktif · Demo' if s.cam41_member else 'Akademi · Ücretsiz')+'</span></div></div>',unsafe_allow_html=True)
+        st.markdown('<div class="cam45-profile">'+avatar+'<div><strong>'+cam45_html.escape(name)+'</strong><small>'+cam45_html.escape(level+' · '+(p.get('job') or 'KPSS hazırlığı'))+'</small><span class="cam45-pill">'+('Premium aktif · Demo' if s.cam41_member else 'Standart · Ücretsiz')+'</span></div></div>',unsafe_allow_html=True)
         tabs=st.tabs(['Kişisel bilgiler','Çalışma hedefleri','Üyelik ve ayarlar'])
         with tabs[0]:
             with st.form('cam45_profile_form'):
@@ -1729,7 +1729,7 @@ elif s.page=='Profil':
                 minutes=st.slider('Günlük çalışma süresi (dakika)',15,180,int(profile_coach['minutes']),step=15)
                 if st.form_submit_button('Hedefleri kaydet',use_container_width=True):s.coach_profiles[level]={'target':target,'minutes':minutes};st.rerun()
         with tabs[2]:
-            st.write('Premium · 99,99 TL / ay (abonelik demosu)' if s.cam41_member else 'Ücretsiz Akademi')
+            st.write('Premium · 99,99 TL / ay (abonelik demosu)' if s.cam41_member else 'Standart · Ücretsiz üyelik')
             if st.button('Premium alanına geç',key='cam45_profile_premium',use_container_width=True):go('ÇAM Premium')
             reminders=st.toggle('Aslan çalışma hatırlatmaları',value=s.get('cam45_reminders',True),key='cam45_reminder_widget');s.cam45_reminders=reminders
             if st.button('Açılış ekranına dön',key='show_intro',use_container_width=True):
@@ -1737,7 +1737,7 @@ elif s.page=='Profil':
         st.caption('Profil, fotoğraf ve tercihler yalnızca bu oturumda saklanır. Gerçek hesap veya ödeme sistemi değildir.')
 elif s.page=='Kurucu paneli':
     with st.container(key='cam45_service'):
-        if st.button('← Akademi',key='cam45_founder_back'):go('Ana sayfa')
+        if st.button('← Standart',key='cam45_founder_back'):go('Ana sayfa')
         cam45_heading('ÇAM / STUDIO','Kurucu yönetim merkezi','Ar-Ge yönetim alanı · Gerçek öğrenci veya şirket verisi girmeyin.')
         import hmac as _c45_hmac
         try:_pin=str(st.secrets.get('CAM_FOUNDER_DEMO_PIN',''))
@@ -1814,7 +1814,7 @@ elif s.page=='Bilgi DNA’m':
     st.title('Temel öğrenme ilerlemem')
     all_answers=[v for vals in results.values() for v in vals]
     rate=round(100*sum(all_answers)/len(all_answers)) if all_answers else None
-    st.markdown(f'<div class="orbit-panel"><div class="orbit-copy"><small>Akademi · Temel ilerleme</small><strong>Öğrenme profilin</strong><span>{len(all_answers)} örnek cevap · Başarı oranı</span></div>{orbit(rate)}</div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="orbit-panel"><div class="orbit-copy"><small>Standart · Temel ilerleme</small><strong>Öğrenme profilin</strong><span>{len(all_answers)} örnek cevap · Başarı oranı</span></div>{orbit(rate)}</div>',unsafe_allow_html=True)
     st.caption('Gerçek oturum cevaplarından hesaplanan başarı oranı; konu hâkimiyeti veya KPSS puan tahmini değildir.')
     for name,vals in results.items():
         with st.container(border=True):
@@ -2120,7 +2120,7 @@ elif s.page=='Çalışma takibim':
 if s.page in {'Konu listeleri','Kendi notlarım','Bilgi kartları','Yanlış soru defterim'}:cam45_inline_mercek('cam45_inline')
 if s.page not in ['Ana sayfa','Odaklanma odası','Birlikte çalış']:
     st.divider()
-    st.caption('ÇAM Akademi · V046 Signature · Ar-Ge sürümü · Veriler oturumluk')
+    st.caption('ÇAM Akademi · V046.1 Signature · Ar-Ge sürümü · Veriler oturumluk')
 
 # Aslan ve canlı koçluk: bağımsız demo bileşenleri.
 st.markdown("""<style>
