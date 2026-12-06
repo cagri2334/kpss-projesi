@@ -204,6 +204,7 @@ _cam_destination = _cam_resolve_route(_cam_native_name, s.get('_cam362_active'),
 if _cam_destination != _cam_native_name:
     s.page = _cam_destination
     st.switch_page(_CAM_NATIVE_PAGES[_cam_destination])
+_cam46_route_changed = s.get('_cam362_active') != _cam_native_name
 _cam411_arrival = s.get('_cam362_active') == 'Ana sayfa' and _cam_native_name == 'ÇAM Premium'
 s.page = _cam_native_name
 s._cam362_active = _cam_native_name
@@ -233,36 +234,52 @@ if not s.get('entered_v08',False):
         s.page='Ana sayfa'
         st.rerun()
     st.stop()
-# Fade only on route changes; no transforms on the fixed/full-screen module shell.
-import hashlib as _cam36_hash
-_cam36_route='cam36_'+_cam36_hash.sha1(s.page.encode('utf-8')).hexdigest()[:10]
-if s.page!='Yıldızlı gece odası':
-    st.markdown(f'<style>@keyframes {_cam36_route}{{from{{opacity:.35}}to{{opacity:1}}}} @media(prefers-reduced-motion:no-preference){{.block-container > [data-testid="stVerticalBlock"]{{animation:{_cam36_route} .33s ease-out both;}}}}</style>',unsafe_allow_html=True)
+# V046 Signature: route-scoped motion; never transform fixed/fullscreen containers.
+_cam46_services={'Profil','Bildirimler','Genel arama'}
+_cam46_premium_context=s.page in CAM41_PREMIUM_ROUTES or (s.page in _cam46_services and s.get('cam45_return') in CAM41_PREMIUM_ROUTES)
+_cam46_immersive={'Yıldızlı gece odası','ÇAM Simülasyon','ÇAM Kaos','ÇAM Hazine','ÇAM Paralel','ÇAM Karar Odası','ÇAM Atlas','ÇAM Zaman Makinesi','ÇAM Sözlü','ÇAM DNA','ÇAM Kariyer Pusulası'} | {x for x in _CAM_ROUTES if x.startswith('Kitap · ')}
+if _cam46_route_changed and s.page not in _cam46_immersive:
+    st.markdown('<style>@keyframes cam46Route{from{opacity:.58}to{opacity:1}} @media(prefers-reduced-motion:no-preference){.block-container > [data-testid="stVerticalBlock"]{animation:cam46Route .48s cubic-bezier(.2,.65,.3,1) both}}</style>',unsafe_allow_html=True)
 LEVELS=['Ortaöğretim','Ön lisans','Lisans']
 if s.get('selected_level') not in LEVELS:
     s.selected_level=s.get('level') if s.get('level') in LEVELS else LEVELS[0]
 level=s.selected_level
-def cam45_nav_callback(route):
-    if route in {'Profil','Bildirimler','Genel arama'} and s.page not in {'Profil','Bildirimler','Genel arama','Kurucu paneli'}:s.cam45_return=s.page
+def cam46_prepare_route(route, restart=False):
+    if route in {'Profil','Bildirimler','Genel arama'} and s.page not in {'Profil','Bildirimler','Genel arama','Kurucu paneli'}:
+        s.cam45_return=s.page
+    if route in {'Soru bankası','Deneme sınavları'} and (restart or route != s.page):
+        s.q=0
+        counter='exam' if route=='Deneme sınavları' else 'practice'
+        s[counter]=s.get(counter,0)+1
+    if route != s.page:
+        s.aslan_open=False
     s.page=route
+
+def cam45_nav_callback(route):
+    cam46_prepare_route(route)
+
+def cam46_badge_count():
+    ids={'release45','library45'}
+    ids.update(n['id'] for n in s.get('cam45_announcements',[]))
+    if s.get('cam45_reminders',True):
+        ids.add('daily-'+datetime.now(timezone(timedelta(hours=3))).date().isoformat())
+    return len(ids.difference(s.get('cam45_read',[])))
+
 with st.container(key='cam_topbar'):
     brand,search,bell,account=st.columns([6,1,1,1],gap='small')
     with brand:
         if s.page=='Ana sayfa':
             st.markdown(f'<div class="cam36-home-logo"><img src="{CAM36_LOGO}" alt="ÇAM Akademi"></div>',unsafe_allow_html=True)
         else:
-            st.markdown('<div class="cam-wordmark">ÇAM <span>Akademi</span></div>',unsafe_allow_html=True)
+            st.markdown('<div class="cam-wordmark">ÇAM <span>'+('Premium' if _cam46_premium_context else 'Akademi')+'</span></div>',unsafe_allow_html=True)
     with search:
         st.button(':material/search:',key='top_search',help='Genel arama ve Mercek',use_container_width=True,on_click=cam45_nav_callback,args=('Genel arama',))
     with bell:
-        st.button(':material/notifications:',key='top_notifications',help='Bildirimler · '+str(len([n for n in s.get('cam45_announcements',[]) if n['id'] not in s.get('cam45_read',[])]))+' yeni duyuru',use_container_width=True,on_click=cam45_nav_callback,args=('Bildirimler',))
+        st.button(':material/notifications:',key='top_notifications',help=f'Bildirimler · {cam46_badge_count()} okunmamış',use_container_width=True,on_click=cam45_nav_callback,args=('Bildirimler',))
     with account:
         st.button(':material/account_circle:',key='top_profile',help='Profil',use_container_width=True,on_click=cam45_nav_callback,args=('Profil',))
 def go(page):
-    s.page=page
-    if page in ['Soru bankası','Deneme sınavları']: s.q=0
-    if page=='Deneme sınavları': s.exam+=1
-    if page=='Soru bankası': s.practice+=1
+    cam46_prepare_route(page, restart=page in {'Soru bankası','Deneme sınavları'})
     if page in _CAM_NATIVE_PAGES and page != _cam_native_name:
         st.switch_page(_CAM_NATIVE_PAGES[page])
     st.rerun()
@@ -943,7 +960,7 @@ if s.page in ('ÇAM Premium','ÇAM Keşif','Premium Kitapları','Premium Denemel
     pub_icons['kaos']='<g stroke="#8eb4b6" stroke-width="2" fill="none"><path d="M90 9 141 31 148 68 90 92 32 68 39 31Z"/><path d="M90 9v83M39 31l109 37M141 31 32 68"/></g><g fill="#d2bd96"><circle cx="90" cy="9" r="6"/><circle cx="90" cy="50" r="11"/><circle cx="148" cy="68" r="6"/></g><g fill="#8eb4b6"><circle cx="39" cy="31" r="6"/><circle cx="90" cy="92" r="6"/><circle cx="141" cy="31" r="6"/><circle cx="32" cy="68" r="6"/></g>'
     pub_icons['hazine']='<path d="M47 19H133L145 78H35Z" fill="#203c51" stroke="#9ab5c3" stroke-width="2"/><path d="M61 38 90 19 119 38 90 70Z" fill="#d2bd96"/><path d="M61 38h58M90 19v51M61 38l29 32 29-32" stroke="#fff" stroke-opacity=".6" fill="none"/><path d="M42 79h96" stroke="#8eb4b6" stroke-width="4"/>'
     def pub_hero(title,desc,tag='ÇAM PREMIUM'):
-        st.markdown(f'<div class="pub-hero"><small>{pub_escape(tag)}</small><strong>{pub_escape(title)}</strong><span>{pub_escape(desc)}</span><div class="pub-edition">AR-GE / V044</div></div>',unsafe_allow_html=True)
+        st.markdown(f'<div class="pub-hero"><small>{pub_escape(tag)}</small><strong>{pub_escape(title)}</strong><span>{pub_escape(desc)}</span><div class="pub-edition">AR-GE / V046</div></div>',unsafe_allow_html=True)
     def pub_cover(title,sub,idx,colors):
         st.markdown(f'<div class="pub-cover" style="--a:{colors[0]};--b:{colors[1]}"><small>ÇAM PREMIUM / KPSS</small><div><b>{pub_escape(title)}</b><br><em>{pub_escape(sub)}</em></div><i>{idx:02}</i></div>',unsafe_allow_html=True)
     def pub_tile_grid(items):
@@ -1005,15 +1022,20 @@ if s.page in ('ÇAM Premium','ÇAM Keşif','Premium Kitapları','Premium Denemel
       ('Vatandaşlık','Anayasa','7, 8 ve 9. maddelerin düzenlediği yetkilerin doğru sırası hangisi?',['Yargı–yasama–yürütme','Yürütme–yasama–yargı','Yasama–yürütme–yargı','Yasama–yargı–yürütme','Yargı–yürütme–yasama'],2,'7 yasama, 8 yürütme, 9 yargı.','7–8–9 kodunu hatırla.',45)]}
     def pub_reset_exam(series):
         s.pub_exam_version=40; s.pub_exam_series=series; s.pub_exam_pos=0; s.pub_exam_answers={}; s.pub_exam_seconds={}; s.pub_exam_start=None; s.pub_exam_done=False; s.pub_exam_choice=None
+    st.markdown('<style>\n.stApp:has(.st-key-pub_shell){background:radial-gradient(ellipse at 82% -18%,#28384b 0%,transparent 48%),#0b1320!important;--ink:#edf0f3;--muted:#b7c2d1;--line:#364354;--blue:#d8c8a7}\n.stApp:has(.st-key-pub_shell) .block-container{max-width:1160px!important;padding:clamp(18px,3vw,38px) clamp(14px,3vw,34px) 72px!important}\n.st-key-pub_shell .cam411-brand{border:0!important;padding:10px 0!important;min-height:48px;display:flex;align-items:center}\n.st-key-pub_shell .cam411-brand .word{font-size:clamp(24px,3.5vw,36px)!important;letter-spacing:-.055em!important}\n.st-key-pub_shell .st-key-cam46_premiumbar{border-bottom:1px solid #ffffff19;padding-bottom:12px}\n.st-key-cam46_premiumbar [data-testid="stHorizontalBlock"]{align-items:center!important;gap:6px!important;flex-wrap:nowrap!important}\n.st-key-cam46_premiumbar [data-testid="stColumn"]{min-width:0!important}\n.st-key-cam46_premiumbar [data-testid="stColumn"]:first-child{flex:1 1 0!important;width:auto!important}\n.st-key-cam46_premiumbar [data-testid="stColumn"]:not(:first-child){flex:0 0 42px!important;width:42px!important}\n.st-key-pub_shell .st-key-cam46_premiumbar button{border:1px solid transparent!important;background:transparent!important;color:#cbd5df!important;border-radius:50%!important;min-height:42px!important;padding:4px!important}\n.st-key-pub_shell .st-key-cam46_premiumbar button:hover{background:#263448!important;border-color:#465365!important}\n.st-key-pub_shell .st-key-cam41_switch{max-width:410px;width:100%;margin:6px auto 2px}\n.st-key-pub_shell .st-key-cam41_switch button{border-radius:99px!important;min-height:46px!important;border-color:#364454!important;background:transparent!important}\n.st-key-pub_shell .st-key-cam41_switch button[data-testid="stBaseButton-primary"]{background:#d8c8a7!important;color:#101b28!important;border-color:#d8c8a7!important}\n.st-key-pub_shell .cam411-access{background:transparent!important;border:0!important;padding:7px 0 8px!important;min-height:0!important;border-bottom:1px solid #ffffff12!important;border-radius:0!important}\n.st-key-pub_shell .cam411-access b{font-weight:600!important;font-size:12px!important;color:#dfcfae!important}.st-key-pub_shell .cam411-access span{font-size:12px!important}\n.st-key-pub_shell .cam411-section{margin:clamp(17px,3vw,31px) 0 4px!important;border-bottom:1px solid #ffffff13;padding:0 0 9px!important;align-items:center!important}\n.st-key-pub_shell .cam411-section strong{font-size:clamp(17px,2.4vw,24px)!important;font-weight:650!important;letter-spacing:-.045em!important}\n.st-key-pub_shell .cam411-section span{font-size:10px!important;color:#aab6c5!important;letter-spacing:.12em!important}\n.st-key-pub_shell [class*="st-key-cam411_tile_"] button{height:146px!important;padding:17px 16px 43px!important;background-color:#152233!important;background-position:right 12px top 5px!important;background-size:auto 80px!important;border-radius:17px!important;border:1px solid #b4c4d225!important;transition:transform .38s var(--cam46-ease,cubic-bezier(.22,.75,.25,1)),background-color .38s,border-color .38s,box-shadow .38s!important}\n.st-key-pub_shell .st-key-cam411_featured [class*="st-key-cam411_tile_"] button{height:215px!important;background-color:#1a2b40!important;background-size:auto 126px!important;padding:20px 20px 51px!important}\n.st-key-pub_shell [class*="st-key-cam411_tile_"] button:before{color:#a99a7c!important;top:13px!important;left:16px!important}\n.st-key-pub_shell [class*="st-key-cam411_tile_"] button:after{font-size:11px!important;line-height:1.35!important;bottom:14px!important;color:#bac7d5!important}\n.st-key-pub_shell [class*="st-key-cam411_tile_"] button p{font-weight:650!important;letter-spacing:-.035em!important}\n.st-key-pub_shell [class*="st-key-cam411_tile_"] button:hover{transform:translateY(-3px)!important;border-color:#c7b89980!important;background-color:#203248!important;box-shadow:0 12px 28px #0003!important}\n.st-key-pub_shell .pub-hero{min-height:132px!important;border-radius:17px!important;padding:23px 25px!important;background:linear-gradient(110deg,#142337,#1b2c3f)!important;border-color:#b5c0d028!important}\n.st-key-pub_shell .pub-hero strong{font-size:clamp(26px,4vw,40px)!important;font-weight:650!important}.st-key-pub_shell .pub-hero .pub-edition{display:none!important}\n.st-key-pub_shell .st-key-pub_back button{min-height:42px!important;background:transparent!important;border-color:#4a5968!important;border-radius:99px!important}\n/* keep light notebook controls intact; repair light inputs inside standard dark publication shells only */\n.st-key-pub_shell:not(:has(.st-key-pilot_notebook)) [data-baseweb="select"]>div{background:#17283b!important;border-color:#526477!important}\n.st-key-pub_shell [data-testid="stSelectbox"] [data-baseweb="select"] input{background:transparent!important;-webkit-text-fill-color:inherit!important}\n@keyframes cam46Curtain{0%{opacity:1;visibility:visible}83%{opacity:1;visibility:visible}99%{opacity:0;visibility:visible}100%{opacity:0;visibility:hidden}}\n@keyframes cam46Word{0%,8%{opacity:0;transform:translateY(9px)}38%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-4px)}}\n@keyframes cam46Line{0%,25%{opacity:0;transform:scaleX(0)}55%,86%{opacity:1;transform:scaleX(1)}100%{opacity:0}}\n@keyframes cam46Sub{0%,43%{opacity:0;transform:translateY(4px)}67%,86%{opacity:1;transform:none}100%{opacity:0}}\n.cam411-intro{background:radial-gradient(ellipse at 50% 42%,#22364b,#101a2b 44%,#080f1d 78%)!important;animation:cam46Curtain 3.8s linear both!important;pointer-events:none!important}\n.cam411-intro .cam412-word{animation:cam46Word 3.8s cubic-bezier(.22,.75,.25,1) both!important}.cam411-intro .cam412-line{animation:cam46Line 3.8s ease both!important}.cam411-intro .cam412-sub{animation:cam46Sub 3.8s ease both!important}\n@media(max-width:680px){.stApp:has(.st-key-pub_shell) .block-container{padding:15px 12px 56px!important}.st-key-cam46_premiumbar [data-testid="stColumn"]:not(:first-child){flex-basis:36px!important;width:36px!important}.st-key-pub_shell .st-key-cam46_premiumbar button{min-height:40px!important}.st-key-pub_shell [class*="st-key-cam411_tile_"] button{height:148px!important;background-size:auto 65px!important;padding:12px 11px 47px!important}.st-key-pub_shell .st-key-cam411_featured [class*="st-key-cam411_tile_"] button{height:175px!important;background-size:auto 94px!important;padding:15px 12px 46px!important}.st-key-pub_shell [class*="st-key-cam411_tile_"] button:after{left:11px!important;bottom:12px!important;font-size:10px!important}.st-key-pub_shell .cam411-section span{display:none!important}.st-key-pub_shell .pub-hero{min-height:118px!important;padding:19px!important}}\n@media(max-width:360px){.st-key-pub_shell .cam411-brand .word{font-size:22px!important}.st-key-cam46_premiumbar [data-testid="stColumn"]:not(:first-child){flex-basis:31px!important;width:31px!important}}\n@media(prefers-reduced-motion:reduce){.cam411-intro{display:none!important}.st-key-pub_shell [class*="st-key-cam411_tile_"] button{transition:none!important;transform:none!important}.st-key-pub_shell .pub-hero{animation:none!important}}\n</style>',unsafe_allow_html=True)
     with st.container(key='pub_shell'):
         if s.page!='ÇAM Premium':
             with st.container(key='pub_back'):
                 if st.button('← ÇAM Premium',key='pub_back_btn'):go('ÇAM Premium')
         if s.page=='ÇAM Premium':
-            st.markdown('<div class="cam411-brand"><div class="word"><b>ÇAM</b> <span>Premium</span></div></div>',unsafe_allow_html=True)
+            with st.container(key='cam46_premiumbar'):
+                brand,search,bell,account=st.columns([6,1,1,1],gap='small')
+                with brand:
+                    st.markdown('<div class="cam411-brand"><div class="word"><b>ÇAM</b> <span>Premium</span></div></div>',unsafe_allow_html=True)
+                if search.button(':material/search:',key='cam45_premium_search',help='Genel arama ve Mercek',use_container_width=True):cam45_open('Genel arama')
+                if bell.button(':material/notifications:',key='cam45_premium_bell',help=f'Bildirimler · {cam45_unread()} okunmamış',use_container_width=True):cam45_open('Bildirimler')
+                if account.button(':material/account_circle:',key='cam45_premium_profile',help='Profil',use_container_width=True):cam45_open('Profil')
             cam41_switch('premium')
-            with st.container(key='cam45_premiumtools'):
-                cam45_header_actions('cam45_premium_')
             if _cam411_arrival:
                 st.markdown('<div class="cam411-intro" aria-hidden="true"><div class="cam412-stage"><div class="cam412-word"><b>ÇAM</b> <span>Premium</span></div><div class="cam412-line"></div><div class="cam412-sub">'+('Özel öğrenme alanına hoş geldin' if s.cam41_member else 'Premium dünyasını keşfet')+'</div></div></div>',unsafe_allow_html=True)
             if s.cam41_member:
@@ -1591,9 +1613,10 @@ if s.page=='Yıldızlı gece odası':
 if s.page=='Ana sayfa':
     cam41_switch('academy')
     st.markdown('''<style>.st-key-home_cards[data-testid="stVerticalBlock"],.st-key-home_cards > [data-testid="stVerticalBlock"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}.st-key-home_cards[data-testid="stVerticalBlock"] > *, .st-key-home_cards > [data-testid="stVerticalBlock"] > *{grid-column:span 1!important}@media(max-width:480px){.st-key-home_cards button{height:150px!important}}</style>''',unsafe_allow_html=True)
+    st.markdown('<style>\n/* ÇAM Signature — shared shell, no rules inside immersive HTML iframes. */\n:root{--cam46-ease:cubic-bezier(.22,.75,.25,1)}\n.stApp:has(.st-key-home_cards){background:#f6f7f5!important;--ink:#172c43;--muted:#5a6978;--line:#dce2e3;--blue:#193752}\n.stApp:has(.st-key-home_cards) .block-container{max-width:1120px!important;padding:clamp(22px,4vw,52px) clamp(16px,4vw,44px) 72px!important}\n.stApp:has(.st-key-home_cards) .st-key-cam_topbar{border-bottom:1px solid #dce2e3!important;padding:0 0 16px!important;margin-bottom:8px}\n.stApp:has(.st-key-home_cards) .cam36-home-logo img{width:clamp(155px,21vw,244px)!important}\n.stApp:has(.st-key-home_cards) .st-key-cam_topbar button{background:transparent!important;border:1px solid transparent!important;border-radius:50%!important;min-height:42px!important}\n.stApp:has(.st-key-home_cards) .st-key-cam_topbar button:hover{background:#e7ecee!important}\n.stApp:has(.st-key-home_cards) .st-key-cam41_switch{max-width:410px;margin:8px auto 18px;width:100%}\n.stApp:has(.st-key-home_cards) .st-key-cam41_switch button{border-radius:99px!important;min-height:46px!important;border-color:#d9e0e2!important;background:transparent!important}\n.stApp:has(.st-key-home_cards) .st-key-cam41_switch button[data-testid="stBaseButton-primary"]{background:#193752!important;color:#fff!important;border-color:#193752!important}\n.stApp:has(.st-key-home_cards) .st-key-home_cards[data-testid="stVerticalBlock"],.stApp:has(.st-key-home_cards) .st-key-home_cards > [data-testid="stVerticalBlock"]{gap:20px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}\n.stApp:has(.st-key-home_cards) .st-key-home_cards button{height:clamp(190px,28vw,312px)!important;min-height:0!important;border-radius:20px!important;background-color:#fff!important;background-position:center 17%!important;background-size:auto 61%!important;border:1px solid #dce2e3!important;box-shadow:0 7px 26px #233c5010!important;padding:16px 12px 25px!important;transition:transform .35s var(--cam46-ease),box-shadow .35s var(--cam46-ease),border-color .35s!important}\n.stApp:has(.st-key-home_cards) .st-key-home_cards button p{font-size:clamp(14px,2vw,21px)!important;font-weight:700!important;letter-spacing:-.035em!important;line-height:1.3!important}\n.stApp:has(.st-key-home_cards) .st-key-home_cards button:hover{transform:translateY(-4px)!important;box-shadow:0 14px 36px #233c5019!important;border-color:#92a6af!important}\n.stApp:not(:has(.st-key-space_top)) .stButton button:focus-visible,.stApp:not(:has(.st-key-space_top)) .stFormSubmitButton button:focus-visible{outline:2px solid #708eaf!important;outline-offset:3px!important}\n.st-key-cam36_login .stFormSubmitButton button{transition:background .3s,transform .3s var(--cam46-ease)!important}\n.st-key-cam45_service{max-width:880px!important}\n.st-key-cam45_service .cam45-heading{font-weight:700!important;letter-spacing:-.045em}\n.st-key-cam45_service [data-testid="stVerticalBlockBorderWrapper"]{box-shadow:none!important}\n.st-key-cam46_education [data-testid="stHorizontalBlock"]{gap:14px!important;flex-wrap:wrap!important}\n.st-key-cam46_education [data-testid="stColumn"]{min-width:0!important;flex:1 1 40%!important}\n.st-key-cam46_education .stButton button{min-height:78px!important;background:#fff!important;border:1px solid #dce2e3!important;border-radius:15px!important;color:#193752!important;justify-content:flex-start!important;text-align:left!important;box-shadow:none!important;gap:12px!important;padding:14px!important;transition:background .28s,transform .28s var(--cam46-ease)!important}\n.st-key-cam46_education .stButton button:hover{background:#eef2f3!important;transform:translateY(-2px)!important}\n.st-key-cam46_education .stButton button p{font-size:15px!important;white-space:normal!important;text-align:left!important}\n.st-key-cam46_education .stButton button [data-testid="stIconMaterial"]{font-size:25px!important;color:#3c607a!important}\n@media(max-width:680px){.stApp:has(.st-key-home_cards) .st-key-home_cards[data-testid="stVerticalBlock"],.stApp:has(.st-key-home_cards) .st-key-home_cards > [data-testid="stVerticalBlock"]{gap:10px!important}.stApp:has(.st-key-home_cards) .st-key-home_cards button{height:clamp(150px,43vw,240px)!important;background-size:auto 56%!important;padding:12px 8px 15px!important}.st-key-cam46_education .stButton button{min-height:78px!important;padding:12px!important}.st-key-cam46_education .stButton button p{font-size:13px!important}}\n@media(prefers-reduced-motion:reduce){.st-key-home_cards,.st-key-home_cards *,.st-key-cam46_education *,.st-key-cam36_login,.st-key-cam36_login *{animation:none!important;transition:none!important;transform:none!important}}\n</style>',unsafe_allow_html=True)
     with st.container(key='home_cards'):
         for i,title,page in [(0,'Eğitim Merkezi','Dersler'),(8,'Temel Çalışma Koçu','Akıllı koç')]:
-            st.button(title,key=f'home_card_{i}',use_container_width=True,on_click=lambda page=page: setattr(s,'page',page))
+            st.button(title,key=f'home_card_{i}',use_container_width=True,on_click=cam45_nav_callback,args=(page,))
 elif s.page=='Genel arama':
     with st.container(key='cam45_service'):
         if st.button('← Geri dön',key='cam45_search_back'):cam45_back()
@@ -1631,7 +1654,7 @@ elif s.page=='Genel arama':
                     if st.button('Mercek defterime kaydet',key=f'cam45_search_save_{i}'):
                         s.setdefault('cam45_glossary_notes',{})[title]=CAM45_TERMS[title];st.toast('Kavram kaydedildi')
                 elif route and st.button('İçeriği aç',key=f'cam45_search_go_{i}'):
-                    if route=='Konu listeleri':s.cam45_topic_subject=extra
+                    if route=='Konu listeleri':s.cam45_topic_subject=extra;s.cam46_topic_target=title
                     if route=='Kendi notlarım':s.cam45_note_subject=extra;s.cam45_note_topic=title
                     if route=='Premium Notları':s.cam45_pub_subject=extra
                     if route.startswith('Kitap · ') and title in CAM45_BOOK_INDEX[extra]:s.cam45_book_start=(extra,CAM45_BOOK_INDEX[extra].index(title))
@@ -1664,13 +1687,13 @@ elif s.page=='Bildirimler':
         st.caption('Oturum içi bildirimlerdir. Telefon bildirimi ve canlı kamu alımı akışı bağlı değildir.')
 elif s.page=='Dersler':
     st.title('Eğitim merkezi')
-    st.caption('ÇAM Akademi · Ücretsiz çalışma araçları')
-    st.markdown('<div class="section-intro"><span>Derslerini, tekrarlarını ve denemelerini tek alandan yönet.</span></div>',unsafe_allow_html=True)
+    st.markdown('<style>\n/* ÇAM Signature — shared shell, no rules inside immersive HTML iframes. */\n:root{--cam46-ease:cubic-bezier(.22,.75,.25,1)}\n.stApp:has(.st-key-home_cards){background:#f6f7f5!important;--ink:#172c43;--muted:#5a6978;--line:#dce2e3;--blue:#193752}\n.stApp:has(.st-key-home_cards) .block-container{max-width:1120px!important;padding:clamp(22px,4vw,52px) clamp(16px,4vw,44px) 72px!important}\n.stApp:has(.st-key-home_cards) .st-key-cam_topbar{border-bottom:1px solid #dce2e3!important;padding:0 0 16px!important;margin-bottom:8px}\n.stApp:has(.st-key-home_cards) .cam36-home-logo img{width:clamp(155px,21vw,244px)!important}\n.stApp:has(.st-key-home_cards) .st-key-cam_topbar button{background:transparent!important;border:1px solid transparent!important;border-radius:50%!important;min-height:42px!important}\n.stApp:has(.st-key-home_cards) .st-key-cam_topbar button:hover{background:#e7ecee!important}\n.stApp:has(.st-key-home_cards) .st-key-cam41_switch{max-width:410px;margin:8px auto 18px;width:100%}\n.stApp:has(.st-key-home_cards) .st-key-cam41_switch button{border-radius:99px!important;min-height:46px!important;border-color:#d9e0e2!important;background:transparent!important}\n.stApp:has(.st-key-home_cards) .st-key-cam41_switch button[data-testid="stBaseButton-primary"]{background:#193752!important;color:#fff!important;border-color:#193752!important}\n.stApp:has(.st-key-home_cards) .st-key-home_cards[data-testid="stVerticalBlock"],.stApp:has(.st-key-home_cards) .st-key-home_cards > [data-testid="stVerticalBlock"]{gap:20px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}\n.stApp:has(.st-key-home_cards) .st-key-home_cards button{height:clamp(190px,28vw,312px)!important;min-height:0!important;border-radius:20px!important;background-color:#fff!important;background-position:center 17%!important;background-size:auto 61%!important;border:1px solid #dce2e3!important;box-shadow:0 7px 26px #233c5010!important;padding:16px 12px 25px!important;transition:transform .35s var(--cam46-ease),box-shadow .35s var(--cam46-ease),border-color .35s!important}\n.stApp:has(.st-key-home_cards) .st-key-home_cards button p{font-size:clamp(14px,2vw,21px)!important;font-weight:700!important;letter-spacing:-.035em!important;line-height:1.3!important}\n.stApp:has(.st-key-home_cards) .st-key-home_cards button:hover{transform:translateY(-4px)!important;box-shadow:0 14px 36px #233c5019!important;border-color:#92a6af!important}\n.stApp:not(:has(.st-key-space_top)) .stButton button:focus-visible,.stApp:not(:has(.st-key-space_top)) .stFormSubmitButton button:focus-visible{outline:2px solid #708eaf!important;outline-offset:3px!important}\n.st-key-cam36_login .stFormSubmitButton button{transition:background .3s,transform .3s var(--cam46-ease)!important}\n.st-key-cam45_service{max-width:880px!important}\n.st-key-cam45_service .cam45-heading{font-weight:700!important;letter-spacing:-.045em}\n.st-key-cam45_service [data-testid="stVerticalBlockBorderWrapper"]{box-shadow:none!important}\n.st-key-cam46_education [data-testid="stHorizontalBlock"]{gap:14px!important;flex-wrap:wrap!important}\n.st-key-cam46_education [data-testid="stColumn"]{min-width:0!important;flex:1 1 40%!important}\n.st-key-cam46_education .stButton button{min-height:78px!important;background:#fff!important;border:1px solid #dce2e3!important;border-radius:15px!important;color:#193752!important;justify-content:flex-start!important;text-align:left!important;box-shadow:none!important;gap:12px!important;padding:14px!important;transition:background .28s,transform .28s var(--cam46-ease)!important}\n.st-key-cam46_education .stButton button:hover{background:#eef2f3!important;transform:translateY(-2px)!important}\n.st-key-cam46_education .stButton button p{font-size:15px!important;white-space:normal!important;text-align:left!important}\n.st-key-cam46_education .stButton button [data-testid="stIconMaterial"]{font-size:25px!important;color:#3c607a!important}\n@media(max-width:680px){.stApp:has(.st-key-home_cards) .st-key-home_cards[data-testid="stVerticalBlock"],.stApp:has(.st-key-home_cards) .st-key-home_cards > [data-testid="stVerticalBlock"]{gap:10px!important}.stApp:has(.st-key-home_cards) .st-key-home_cards button{height:clamp(150px,43vw,240px)!important;background-size:auto 56%!important;padding:12px 8px 15px!important}.st-key-cam46_education .stButton button{min-height:78px!important;padding:12px!important}.st-key-cam46_education .stButton button p{font-size:13px!important}}\n@media(prefers-reduced-motion:reduce){.st-key-home_cards,.st-key-home_cards *,.st-key-cam46_education *,.st-key-cam36_login,.st-key-cam36_login *{animation:none!important;transition:none!important;transform:none!important}}\n</style>',unsafe_allow_html=True)
     modules=[('menu_book','Konu listeleri'),('quiz','Soru bankası'),('edit_note','Kendi notlarım'),('assignment_late','Yanlış soru defterim'),('timer','Deneme sınavları'),('style','Bilgi kartları'),('monitoring','Çalışma takibim')]
-    for i in range(0,len(modules),2):
-        for j,(col,(icon,name)) in enumerate(zip(st.columns(2),modules[i:i+2])):
-            with col:
-                if st.button(name,icon=f':material/{icon}:',use_container_width=True,key=f'menu{i+j}'): go(name)
+    with st.container(key='cam46_education'):
+        for i in range(0,len(modules),2):
+            for j,(col,(icon,name)) in enumerate(zip(st.columns(2),modules[i:i+2])):
+                with col:
+                    if st.button(name,icon=f':material/{icon}:',use_container_width=True,key=f'menu{i+j}'): go(name)
 
 elif s.page=='Profil':
     with st.container(key='cam45_service'):
@@ -1807,6 +1830,8 @@ elif s.page=='Konu listeleri':
     if s.get('cam45_topic_subject') in TOPICS:s.cam45_topic_picker=s.pop('cam45_topic_subject')
     subject=st.selectbox('Ders seç',list(TOPICS),key='cam45_topic_picker')
     topics=TOPICS[subject]
+    _cam46_topic_target=s.pop('cam46_topic_target',None)
+    if _cam46_topic_target in topics:st.info('Aramadan açılan konu: '+_cam46_topic_target)
     for topic in topics:
         key=f'{level}|{subject}|{topic}'
         checked=st.checkbox(topic,value=s.done.get(key,False),key='topic_'+key)
@@ -2095,7 +2120,7 @@ elif s.page=='Çalışma takibim':
 if s.page in {'Konu listeleri','Kendi notlarım','Bilgi kartları','Yanlış soru defterim'}:cam45_inline_mercek('cam45_inline')
 if s.page not in ['Ana sayfa','Odaklanma odası','Birlikte çalış']:
     st.divider()
-    st.caption('ÇAM Akademi · V045 · Ar-Ge sürümü · Veriler oturumluk')
+    st.caption('ÇAM Akademi · V046 Signature · Ar-Ge sürümü · Veriler oturumluk')
 
 # Aslan ve canlı koçluk: bağımsız demo bileşenleri.
 st.markdown("""<style>
@@ -2114,6 +2139,7 @@ if s.page in {'Profil','Genel arama','Bildirimler'}:
     if st.button('Aslan’a sor',key='cam45_service_aslan',icon=':material/chat:',use_container_width=True):s.aslan_open=True
 elif s.page not in ['Ana sayfa','Kurucu paneli'] and s.page not in CAM41_PREMIUM_ROUTES:
     with st.container(key='aslan_float'):
+        st.markdown('<style>.st-key-aslan_float{width:auto!important;right:18px!important}.st-key-aslan_float svg{display:none!important}.st-key-aslan_float button{border-radius:99px!important;min-height:44px!important;padding:9px 16px!important;box-shadow:0 4px 18px #17243d20!important}@media(max-width:600px){.st-key-aslan_float{right:12px!important}}</style>',unsafe_allow_html=True)
         st.markdown('<svg width="76" height="76" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Aslan maskotu"><circle cx="50" cy="50" r="47" fill="#fff5df"/><path d="M50 7 Q65 2 72 18 Q94 16 91 38 Q105 52 88 65 Q90 86 68 85 Q50 103 32 85 Q10 86 12 65 Q-5 52 9 38 Q6 16 28 18 Q35 2 50 7" fill="#b97627"/><circle cx="28" cy="32" r="12" fill="#efb65d"/><circle cx="72" cy="32" r="12" fill="#efb65d"/><ellipse cx="50" cy="53" rx="30" ry="32" fill="#f6c878"/><ellipse cx="50" cy="65" rx="20" ry="14" fill="#fff1cf"/><circle cx="38" cy="48" r="4" fill="#17243d"/><circle cx="62" cy="48" r="4" fill="#17243d"/><path d="M44 59 Q50 55 56 59 L50 65Z" fill="#17243d"/><path d="M50 65 Q44 73 39 68 M50 65 Q56 73 61 68" fill="none" stroke="#17243d" stroke-width="2" stroke-linecap="round"/><path d="M30 81 Q50 90 70 81 L65 93 L35 93Z" fill="#5264df"/></svg>',unsafe_allow_html=True)
         if st.button('Aslan’a sor',key='aslan_toggle',use_container_width=True):
             s.aslan_open=True
